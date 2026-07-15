@@ -1,0 +1,76 @@
+/**
+ * PaddleOCR 本地高精度服务 (Tier 2)
+ *
+ * 使用独立的 Python 3.11 环境 (conda paddle_env)，避免和 EasyOCR (base 环境) 冲突
+ * 端口 5002，中文准确率 ~95%
+ */
+import { spawn, ChildProcess } from "child_process";
+import http from "http";
+import { join } from "path";
+
+let ocrProcess: ChildProcess | null = null;
+const OCR_PORT = 5002;
+// Python 3.11 + paddlepaddle 环境路径
+const PYTHON_PATH = "C:/Users/19823/miniconda3/envs/paddle_env/python.exe";
+export function startPaddleOCR(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const serverPath = join(__dirname, "../../python/ppocr_server.py");
+    ocrProcess = spawn(PYTHON_PATH, [serverPath]);
+    const timer = setTimeout(
+      () => reject(new Error("PaddleOCR 启动超时")),
+      6000,
+    );
+    ocrProcess.stdout!.on("data", (data: Buffer) => {
+      const msg = data.toString().trim();
+      if (msg.includes("PaddleOCR ready")) {
+        clearTimeout(timer);
+        resolve();
+      }
+      if (msg) console.log("[PaddleOCR:stdout]", msg);
+    });
+    ocrProcess.stderr!.on("data", (data) => {
+      console.error("[PaddleOCR:stderr]", data.toString().trim());
+    });
+    ocrProcess.on("error", (err) => reject(err));
+    ocrProcess.on("exit", (code) => {
+      console.log("[PaddleOCR] 进程退出, 退出码:", code);
+    });
+  });
+}
+
+export function stopPaddleOCR(): void {
+  ocrProcess?.kill();
+}
+
+export function paddleOCR(imageBase64: string): Promise<{ text: string }> {
+  return new Promise((resolve, reject) => {
+    const body = JSON.stringify({ image: imageBase64 });
+    const req = http.request(
+      {
+        hostname: "127.0.0.1",
+        port: OCR_PORT,
+        path: "/ocr",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(body),
+        },
+        timeout: 30000,
+      },
+      (res) => {
+        let data = "";
+        res.on("data", (chunk) => (data += chunk));
+        res.on("end", () => {
+          try {
+            resolve(JSON.parse(data));
+          } catch {
+            reject(new Error("PaddleOCR 解析响应失败"));
+          }
+        });
+      },
+    );
+    req.on("error", reject);
+    req.write(body);
+    req.end();
+  });
+}
