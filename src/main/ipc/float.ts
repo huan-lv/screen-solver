@@ -1,7 +1,7 @@
 import { ipcMain } from "electron";
 import { solve } from "../services/ai/router";
 import { createOverlayWindow } from "../windows/overlayWindow";
-import { saveHistory } from "../services/history";
+import { saveHistoryRecord } from "../services/history";
 import { getActiveProviderId } from "../services/ai/registry";
 import { createFloatWindow, closeFloatWindow } from "../windows/floatWindow";
 export function regFloat(): void {
@@ -26,11 +26,16 @@ export function regFloat(): void {
       }
       floatWin.webContents.send("ai-done");
 
-      saveHistory({
-        questionText: finalText,
-        answerText: fullResponse,
-        provider: providerId,
-      }).catch((err) => console.error("[History] 保存失败:", err.message));
+      try {
+        saveHistoryRecord({
+          questionText: finalText,
+          answerText: fullResponse,
+          provider: providerId,
+        });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (err: any) {
+        console.error("[History] 保存失败:", err.message);
+      }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       floatWin.webContents.send("ai-error", err.message);

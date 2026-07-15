@@ -12,7 +12,7 @@ import { join } from "path";
 
 let ocrProcess: ChildProcess | null = null;
 const OCR_PORT = 5001;
-const PYTHON_PATH = "C:/Users/19823/miniconda3/python.exe";
+const PYTHON_PATH = "python";
 
 /** 启动 EasyOCR Python 服务（开发环境 Python base 环境） */
 export function startOCR(): Promise<void> {

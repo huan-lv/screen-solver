@@ -44,9 +44,8 @@ declare global {
         apiKeys: Record<string, string>,
       ) => Promise<{ ok: boolean }>;
       get: () => Promise<{ providerId: string }>;
-      enable: () => Promise<void>;
-      disable: () => Promise<void>;
-      isEnabled: () => Promise<boolean>;
+      setAutoLaunch: (enable: boolean) => void;
+      getAutoLaunchStatus: () => Promise<boolean>;
     };
     historyApi: {
       getList: (

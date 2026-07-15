@@ -46,12 +46,18 @@ import { startOCR, stopOCR } from "./services/ocr/easyOcr"; // Tier 3: EasyOCR
 import { startPaddleOCR, stopPaddleOCR } from "./services/ocr/paddleOcr"; // Tier 2: PaddleOCR
 
 // 数据库连接池 (用于启动时验证)
-import { pool } from "./services/database";
+// 数据库
+import { initDatabase, closeDb } from "./services/database";
 import { regSetting } from "./ipc/setting";
 import { regFloat } from "./ipc/float";
 //
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
+
+/** 供外部模块调用，在自动启动状态变化后重建托盘菜单 */
+export function refreshTray(): void {
+  if (tray) createTray();
+}
 
 /** 创建主窗口 — 历史记录 + 设置页面 */
 function createWindow(): void {
@@ -82,67 +88,36 @@ function createWindow(): void {
   }
 }
 
-//
-function getAutoLaunchStatus(): boolean {
-  return app.getLoginItemSettings().openAtLogin;
-}
-
-function setAutoLaunch(enable: boolean): void {
-  // 开发环境下不实际操作，避免污染系统
-  if (!app.isPackaged) {
-    console.warn("开发环境不支持真正的自启动设置");
-    return;
-  }
-
-  app.setLoginItemSettings({
-    openAtLogin: enable,
-    path: app.getPath("exe"), // 关键：指定打包后的 exe 路径
-  });
-
-  // 持久化用户的选择
-  store.set("autoLaunch", enable);
-}
+import {
+  enableAutoLaunch,
+  disableAutoLaunch,
+  isAutoLaunchEnabled,
+} from "./services/setting";
 /** 系统托盘 — 右键菜单：搜题 / 显示 / 退出 */
+/** 创建/重建系统托盘（可重复调用，内部先销毁旧托盘） */
 function createTray(): void {
+  tray?.destroy();
   const icon = nativeImage.createEmpty();
   tray = new Tray(icon);
-  tray.setToolTip("Screen Solver11");
+  tray.setToolTip("Screen Solver");
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      {
-        label: "开始搜题",
-        click: () => createOverlayWindow(),
-      },
-      {
-        label: "显示主窗口",
-        click: () => BrowserWindow.getAllWindows()[0]?.show(),
-      },
+      { label: "开始搜题", click: () => createOverlayWindow() },
+      { label: "显示主窗口", click: () => BrowserWindow.getAllWindows()[0]?.show() },
       {
         label: "开机自启动",
         type: "checkbox",
-        checked: getAutoLaunchStatus(),
+        checked: isAutoLaunchEnabled(),
         click: (menuItem) => {
-          const newStatus = menuItem.checked;
-          setAutoLaunch(newStatus);
-          // 注意：setAutoLaunch 内部已更新系统设置，
-          // menuItem.checked 会自动因用户点击而切换，
-          // 但为了确保一致性，可以在操作后再次确认状态
-          // 如果操作失败，可以回滚 checked 状态
-          if (app.isPackaged) {
-            // 短暂延迟后读取实际状态，确保设置生效
-            setTimeout(() => {
-              menuItem.checked = getAutoLaunchStatus();
-            }, 100);
-          }
+          if (menuItem.checked) enableAutoLaunch();
+          else disableAutoLaunch();
+          createTray(); // 重建托盘，保证 checkbox 同步
         },
       },
       { type: "separator" },
       {
         label: "退出",
-        click: () => {
-          (app as any).forceQuit = true;
-          app.quit();
-        },
+        click: () => { (app as any).forceQuit = true; app.quit(); },
       },
     ]),
   );
@@ -164,12 +139,11 @@ app.whenReady().then(async () => {
       win.webContents.toggleDevTools();
     }
   });
-  // MySQL 连接验证
+  // SQLite 初始化
   try {
-    const [rows] = await pool.execute("SELECT 1 + 1 AS result");
-    console.log("[DB] MySQL 连接成功, 测试结果:", (rows as any)[0].result);
+    await initDatabase();
   } catch (err: any) {
-    console.error("[DB] MySQL 连接失败:", err.message);
+    console.error("[DB] SQLite 初始化失败:", err.message);
   }
 
   // OCR 引擎启动 (Tier 3 EasyOCR + Tier 2 PaddleOCR)
@@ -185,9 +159,11 @@ app.whenReady().then(async () => {
   regFloat(); //float
   regSetting(); //设置
   createWindow();
-  const savedAutoLaunch = store.get("autoLaunch", true) as boolean; // 默认开启
-  setAutoLaunch(savedAutoLaunch);
+  const savedAutoLaunch = store.get("autoLaunch", true) as boolean;
+  if (savedAutoLaunch) enableAutoLaunch();
+  else disableAutoLaunch();
   createTray();
+  ipcMain.on("tray:refresh", () => refreshTray());
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -197,6 +173,7 @@ app.whenReady().then(async () => {
 app.on("before-quit", () => {
   stopOCR();
   stopPaddleOCR();
+  closeDb();
 });
 app.on("window-all-closed", () => {
   if (tray) return;

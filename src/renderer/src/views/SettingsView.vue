@@ -35,10 +35,12 @@
       <input v-model="apiKey" type="password" placeholder="sk-..." />
       <p class="desc">填入 Key 后点击保存即可生效</p>
     </div>
+
     <div class="open-btn">
-      <input type="checkbox" @click="openBtn = !openBtn" />
+      <input v-model="openBtn" type="checkbox" />
       <p>开机自启动</p>
     </div>
+
     <button class="btn-save" @click="handleSave">保存设置</button>
   </div>
 </template>
@@ -46,40 +48,41 @@
 <script setup lang="ts">
 import { ref, inject, onMounted } from "vue";
 
-onMounted(async () => {
-  const config = await window.settingsApi.get();
-  activeProvider.value = config.providerId;
-});
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const showToast = inject<(...args: any[]) => void>("showToast")!;
 
 const activeProvider = ref("deepseek");
 const apiKey = ref("");
+const openBtn = ref(false);
+
+onMounted(async () => {
+  const config = await window.settingsApi.get();
+  activeProvider.value = config.providerId;
+  openBtn.value = await window.settingsApi.getAutoLaunchStatus();
+});
 
 async function handleSave(): Promise<void> {
   const keys: Record<string, string> = {};
   keys[activeProvider.value] = apiKey.value.trim();
-
+  if (apiKey.value.trim() === "") {
+    if (keyShow.value) {
+      showToast("请填写key值", "error");
+      return;
+    }
+  }
   try {
     await window.settingsApi.update(activeProvider.value, keys);
-    if (keyShow.value) await window.settingsApi.enable();
-    else {
-      await window.settingsApi.disable();
-    }
+    window.settingsApi.setAutoLaunch(openBtn.value);
     showToast("设置已保存", "success");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (err: any) {
     showToast("保存失败: " + err.message, "error");
-    console.log(err.message, "设置失败");
   }
 }
-//
 let keyShow = ref(false);
 function handleChange(): void {
   keyShow.value = true;
 }
-let openBtn = ref(false);
 </script>
 
 <style scoped>
@@ -124,10 +127,8 @@ let openBtn = ref(false);
 }
 .open-btn {
   font-size: 13px;
-  font-weight: 400;
   margin-bottom: 10px;
   display: flex;
-  /* justify-content: center; */
   align-items: center;
   gap: 10px;
 }

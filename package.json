@@ -26,10 +26,10 @@
     "dotenv": "^17.4.2",
     "electron-store": "^8.1.0",
     "marked": "^18.0.5",
-    "mysql2": "^3.22.6",
     "openai": "^6.45.0",
     "pinia": "^3.0.4",
     "sharp": "^0.35.3",
+    "sql.js": "^1.14.1",
     "vue-router": "^5.1.0"
   },
   "devDependencies": {

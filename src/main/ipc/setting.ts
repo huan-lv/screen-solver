@@ -25,11 +25,10 @@ export function regSetting(): void {
   });
   //
   ipcMain.on("set-auto-launch", (_event, enable) => {
-    if (enable) {
-      enableAutoLaunch();
-    } else {
-      disableAutoLaunch();
-    }
+    if (enable) enableAutoLaunch();
+    else disableAutoLaunch();
+    // 通知主进程重建托盘
+    ipcMain.emit("tray:refresh");
   });
 
   ipcMain.handle("get-auto-launch-status", () => {

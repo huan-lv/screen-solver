@@ -1,10 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * 搜题记录 MySQL CRUD
+ * 搜题记录 SQLite CRUD
  * 表: search_history (id, question_text, answer_text, provider, created_at)
  */
-
-import { pool } from "./database";
+import { getDb, saveDb } from "./database";
 
 export interface HistoryRecord {
   id?: number;
@@ -15,31 +13,45 @@ export interface HistoryRecord {
 }
 
 /** 保存一条搜题记录，返回自增 ID */
-export async function saveHistory(record: HistoryRecord): Promise<number> {
-  const [result] = await pool.execute(
-    "INSERT INTO search_history (question_text,answer_text,provider) VALUES (?, ?, ?)",
+export function saveHistoryRecord(record: HistoryRecord): number {
+  const db = getDb();
+  db.run(
+    "INSERT INTO search_history (question_text, answer_text, provider) VALUES (?, ?, ?)",
     [record.questionText, record.answerText, record.provider || "deepseek"],
   );
-  return (result as any).insertId;
+  saveDb();
+  // sql.js 的 getRowsModified + lastInsertRowId
+  const result = db.exec("SELECT last_insert_rowid() AS id");
+  return result[0]?.values[0]?.[0] as number || 0;
 }
 
 /** 分页查询历史记录（最新在前） */
-export async function getHistoryList(
+export function getHistoryList(
   page: number = 1,
   pageSize: number = 20,
-): Promise<HistoryRecord[]> {
+): HistoryRecord[] {
+  const db = getDb();
   const offset = (page - 1) * pageSize;
-  const [rows] = await pool.execute(
-    `SELECT id,question_text AS questionText,
+  const stmt = db.prepare(
+    `SELECT id, question_text AS questionText,
             answer_text AS answerText, provider, created_at AS createdAt
      FROM search_history
      ORDER BY created_at DESC
-     LIMIT ${Math.floor(pageSize)} OFFSET ${Math.floor(offset)}`,
+     LIMIT ? OFFSET ?`,
   );
-  return rows as HistoryRecord[];
+  stmt.bind([pageSize, offset]);
+
+  const rows: HistoryRecord[] = [];
+  while (stmt.step()) {
+    rows.push(stmt.getAsObject() as unknown as HistoryRecord);
+  }
+  stmt.free();
+  return rows;
 }
 
 /** 删除单条记录 */
-export async function deleteHistory(id: number): Promise<void> {
-  await pool.execute("DELETE FROM search_history WHERE id = ?", [id]);
+export function deleteHistoryRecord(id: number): void {
+  const db = getDb();
+  db.run("DELETE FROM search_history WHERE id = ?", [id]);
+  saveDb();
 }

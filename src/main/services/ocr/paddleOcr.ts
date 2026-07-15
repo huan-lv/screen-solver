@@ -10,7 +10,7 @@ import { join } from "path";
 
 let ocrProcess: ChildProcess | null = null;
 const OCR_PORT = 5002;
-// Python 3.11 + paddlepaddle 环境路径
+// PaddleOCR 需要 Python 3.11（base 环境 3.13 不兼容，使用 conda paddle_env）
 const PYTHON_PATH = "C:/Users/19823/miniconda3/envs/paddle_env/python.exe";
 export function startPaddleOCR(): Promise<void> {
   return new Promise((resolve, reject) => {

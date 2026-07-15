@@ -57,8 +57,8 @@ const settingsApi = {
     ipcRenderer.invoke("settings-update", providerId, apiKeys),
   get: () => ipcRenderer.invoke("settings-get"),
   //开机自启动
-  enable: () => ipcRenderer.send("set-auto-launch", true),
-  disable: () => ipcRenderer.send("set-auto-launch", false),
+  setAutoLaunch: (enable: boolean) => ipcRenderer.send("set-auto-launch", enable),
+  getAutoLaunchStatus: () => ipcRenderer.invoke("get-auto-launch-status"),
   isEnabled: () => ipcRenderer.invoke("get-auto-launch-status"),
 };
 //
