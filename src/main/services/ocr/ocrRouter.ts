@@ -7,8 +7,8 @@
  */
 
 import { baiduOCR } from "./baiduOcr";
-import { paddleOCR } from "./paddleOcr";
-import { recognize as easyOCR } from "./easyOcr";
+import { paddleOCR, startPaddleOCR } from "./paddleOcr";
+import { recognize as easyOCR, startOCR } from "./easyOcr";
 
 export async function recognize(
   imageBase64: string,
@@ -29,6 +29,7 @@ export async function recognize(
   // Tier 2: PaddleOCR
   try {
     console.log("[OCR] Tier 2 PaddleOCR...");
+    await startPaddleOCR();
     const result = await paddleOCR(imageBase64);
     if (result.text.trim()) {
       console.log("[OCR] PaddleOCR 成功 ✓");
@@ -39,7 +40,17 @@ export async function recognize(
     console.log(`[OCR] PaddleOCR 失败: ${err.message}`);
   }
 
-  // Tier 3: EasyOCR 兜底
-  console.log("[OCR] Tier 3 EasyOCR (兜底)...");
-  return await easyOCR(imageBase64);
+  try {
+    console.log("[OCR] Tier 3 EasyOCR (兜底)...");
+    await startOCR();
+    const result = await easyOCR(imageBase64);
+    if (result.text.trim()) {
+      console.log("[OCR] EasyOCR 成功 ✓");
+      return result;
+    }
+    return result;
+  } catch (err: any) {
+    console.log(`[OCR] EasyOCR 失败: ${err.message}`);
+    throw err;
+  }
 }

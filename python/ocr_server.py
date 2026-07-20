@@ -146,5 +146,5 @@ def health():
 if __name__ == '__main__':
     print('Loading EasyOCR models...', flush=True)
     get_reader()
-    print('PaddleOCR ready', flush=True)
+    print('EasyOCR ready', flush=True)
     app.run(host='127.0.0.1', port=5001)

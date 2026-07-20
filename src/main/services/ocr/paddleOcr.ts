@@ -11,37 +11,61 @@ import { join } from "path";
 let ocrProcess: ChildProcess | null = null;
 const OCR_PORT = 5002;
 // PaddleOCR 需要 Python 3.11（base 环境 3.13 不兼容，使用 conda paddle_env）
-const PYTHON_PATH = "C:/Users/19823/miniconda3/envs/paddle_env/python.exe";
+const PYTHON_PATH = process.env.PADDLE_OCR_PYTHON || "python";
+
+//
+let startPromise: Promise<void> | null = null;
+let ready = false;
+
 export function startPaddleOCR(): Promise<void> {
-  return new Promise((resolve, reject) => {
+  if (ready && ocrProcess && !ocrProcess.killed) return Promise.resolve();
+  if (startPromise) return startPromise;
+
+  startPromise = new Promise((resolve, reject) => {
     const serverPath = join(__dirname, "../../python/ppocr_server.py");
     ocrProcess = spawn(PYTHON_PATH, [serverPath]);
-    const timer = setTimeout(
-      () => reject(new Error("PaddleOCR 启动超时")),
-      6000,
-    );
+
+    const timer = setTimeout(() => {
+      startPromise = null;
+      reject(new Error("PaddleOCR 启动超时"));
+    }, 60000);
+
     ocrProcess.stdout!.on("data", (data: Buffer) => {
       const msg = data.toString().trim();
       if (msg.includes("PaddleOCR ready")) {
         clearTimeout(timer);
+        ready = true;
         resolve();
       }
       if (msg) console.log("[PaddleOCR:stdout]", msg);
     });
+
     ocrProcess.stderr!.on("data", (data) => {
       console.error("[PaddleOCR:stderr]", data.toString().trim());
     });
-    ocrProcess.on("error", (err) => reject(err));
+
+    ocrProcess.on("error", (err) => {
+      clearTimeout(timer);
+      ready = false;
+      startPromise = null;
+      reject(err);
+    });
+
     ocrProcess.on("exit", (code) => {
       console.log("[PaddleOCR] 进程退出, 退出码:", code);
+      ready = false;
+      startPromise = null;
+      ocrProcess = null;
     });
   });
-}
 
+  return startPromise;
+}
+//
 export function stopPaddleOCR(): void {
   ocrProcess?.kill();
 }
-
+//
 export function paddleOCR(imageBase64: string): Promise<{ text: string }> {
   return new Promise((resolve, reject) => {
     const body = JSON.stringify({ image: imageBase64 });

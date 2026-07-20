@@ -33,6 +33,12 @@ const PROVIDER_TEMPLATES: Record<string, Omit<Provider, "apiKey">> = {
     baseURL: "https://open.bigmodel.cn/api/paas/v4",
     model: "glm-4-flash", // 免费模型，或换 glm-4-plus
   },
+  gpt5: {
+    id: "gpt5",
+    name: "GPT-5",
+    baseURL: "http://192.168.1.7:3000/v1",
+    model: "gpt-5.5",
+  },
 };
 
 // 用户设置页动态配置（内存级，重启丢失，需配合 .env 持久化）
@@ -57,7 +63,7 @@ export function getActiveProviderId(): string {
   return dynamicProvider || getEnv("ACTIVE_PROVIDER") || "deepseek";
 }
 
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
 
 /** 写入 .env 文件，持久化（重启不丢） */
@@ -65,12 +71,12 @@ function saveToEnv(key: string, value: string): void {
   const envPath = app.isPackaged
     ? join(process.resourcesPath, ".env")
     : join(__dirname, "../../.env");
-  let content = readFileSync(envPath, "utf-8");
+  let content = existsSync(envPath) ? readFileSync(envPath, "utf-8") : "";
   const regex = new RegExp(`^${key}=.*$`, "m");
   if (regex.test(content)) {
     content = content.replace(regex, `${key}=${value}`);
   } else {
-    content += `\n${key}=${value}`;
+    content += `${content.endsWith("\n") || content.length === 0 ? "" : "\n"}${key}=${value}\n`;
   }
   writeFileSync(envPath, content);
 }

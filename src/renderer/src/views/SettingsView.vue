@@ -3,7 +3,7 @@
     <h2>设置</h2>
     <p class="current">
       当前模型：<strong>{{
-        { deepseek: "DeepSeek", qwen: "通义千问", zhipu: "智谱 GLM" }[
+        { deepseek: "DeepSeek", qwen: "通义千问", zhipu: "智谱 GLM",gpt5:"GPT-5" }[
           activeProvider
         ]
       }}</strong>
@@ -14,6 +14,7 @@
         <option value="deepseek">DeepSeek</option>
         <option value="qwen">通义千问</option>
         <option value="zhipu">智谱 GLM</option>
+        <option value="gpt5">GPT-5</option>
       </select>
       <p class="desc">框选搜题时使用的 AI 模型</p>
     </div>
@@ -28,6 +29,7 @@
             deepseek: "DeepSeek",
             qwen: "通义千问",
             zhipu: "智谱 GLM",
+            gpt5:"GPT-5"
           }[activeProvider]
         }}
         API Key

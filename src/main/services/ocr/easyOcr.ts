@@ -12,7 +12,7 @@ import { join } from "path";
 
 let ocrProcess: ChildProcess | null = null;
 const OCR_PORT = 5001;
-const PYTHON_PATH = "python";
+const PYTHON_PATH = process.env.EASY_OCR_PYTHON || "python";
 
 /** 启动 EasyOCR Python 服务（开发环境 Python base 环境） */
 export function startOCR(): Promise<void> {
@@ -28,7 +28,7 @@ export function startOCR(): Promise<void> {
     // 等 Python 打印 "PaddleOCR ready" 字符串确认启动成功
     ocrProcess.stdout!.on("data", (data: Buffer) => {
       const msg = data.toString().trim();
-      if (msg.includes("PaddleOCR ready")) {
+      if (msg.includes("EasyOCR ready"))  {
         clearTimeout(timer);
         resolve();
       }

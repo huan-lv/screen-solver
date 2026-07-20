@@ -41,9 +41,6 @@ import {
 } from "./windows/overlayWindow";
 import { regShortcuts, unregShortcuts } from "./services/shortcut";
 
-// OCR 三层引擎
-import { startOCR, stopOCR } from "./services/ocr/easyOcr"; // Tier 3: EasyOCR
-import { startPaddleOCR, stopPaddleOCR } from "./services/ocr/paddleOcr"; // Tier 2: PaddleOCR
 
 // 数据库连接池 (用于启动时验证)
 // 数据库
@@ -145,13 +142,6 @@ app.whenReady().then(async () => {
   } catch (err: any) {
     console.error("[DB] SQLite 初始化失败:", err.message);
   }
-
-  // OCR 引擎启动 (Tier 3 EasyOCR + Tier 2 PaddleOCR)
-  startOCR().then(() => console.log("[OCR] EasyOCR ready"));
-  startPaddleOCR()
-    .then(() => console.log("[OCR] PaddleOCR ready"))
-    .catch((err: any) => console.log("[OCR] PaddleOCR 不可用:", err.message));
-
   regCapture(); // 截图 + OCR handler
   regShortcuts(); // Alt+Shift+Q / Esc
   regAI(); // AI 搜题 + 悬浮窗管理 + 设置更新
@@ -169,6 +159,8 @@ app.whenReady().then(async () => {
   });
 });
 
+import { stopOCR } from "./services/ocr/easyOcr";
+import { stopPaddleOCR } from "./services/ocr/paddleOcr";
 // ==== 退出清理 ====
 app.on("before-quit", () => {
   stopOCR();
