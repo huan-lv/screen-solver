@@ -23,7 +23,7 @@ declare global {
     };
     aiApi: {
       AIsolve: (text: string) => void;
-      onToken: (cb: (token: string) => void) => void;
+      onToken: (cb: (token: string) => void) => ()=>void;
       onDone: (cb: () => void) => void;
       onError: (cb: (msg: string) => void) => void;
       onOCRResult: (

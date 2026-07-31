@@ -19,20 +19,34 @@ const aiApi = {
   //发送ocr文字给ai 渲染---主
   AIsolve: (text: string) => ipcRenderer.send("ai-solve", text),
   //接收token 主---渲染
-  onToken: (cb: (token: string) => void) =>
-    ipcRenderer.on("ai-token", (_e, token) => cb(token)),
+  onToken: (cb: (token: string) => void) => {
+    const handler = (_e, token) => cb(token);
+    ipcRenderer.on("ai-token", handler);
+    //返回off函数 防止重复注册监听事件
+    return () => ipcRenderer.removeListener('ai-token', handler);
+  },
   //结束
-  onDone: (cb: () => void) => ipcRenderer.on("ai-done", () => cb()),
+  onDone: (cb: () => void) => {
+    const handler = () => cb();
+    ipcRenderer.on("ai-done", handler)
+    return () => ipcRenderer.removeListener('ai-done', handler)
+  },
   //错误
-  onError: (cb: (msg: string) => void) =>
-    ipcRenderer.on("ai-error", (_e, msg) => cb(msg)),
+  onError: (cb: (msg: string) => void) => {
+    const handler = (_e, msg) => cb(msg)
+    ipcRenderer.on("ai-error", handler);
+    return () => ipcRenderer.removeListener('ai-error', handler);
+  },
   //这里的data由confirmSelection传入
   onOCRResult: (cb: (data: { text: string; imageBuffer: Buffer }) => void) =>
     ipcRenderer.on("ocr-result", (_e, data) => cb(data)),
   // ==============
   //悬浮窗接收题目，第二个参数是模式 edit/view
-  onFloatQuestion: (cb: (text: string, mode?: string) => void) =>
-    ipcRenderer.on("float-question", (_e, text, mode) => cb(text, mode)),
+  onFloatQuestion: (cb: (text: string, mode?: string) => void) => {
+    const handler = (_e, text: string, mode: string) => cb(text, mode)
+    ipcRenderer.on("float-question", handler);
+    return () => ipcRenderer.removeListener('float-question', handler);
+  },
   // 悬浮窗通知主进程"我已就绪"
   floatReady: () => ipcRenderer.send("float-ready"),
 

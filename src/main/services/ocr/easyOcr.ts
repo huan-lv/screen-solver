@@ -9,44 +9,75 @@
 import { spawn, ChildProcess } from "child_process";
 import http from "http";
 import { join } from "path";
-
+import { app } from "electron";
 let ocrProcess: ChildProcess | null = null;
+//启动状态
+let startPromise: Promise<void> | null = null;
+let ready = false;
 const OCR_PORT = 5001;
-const PYTHON_PATH = process.env.EASY_OCR_PYTHON || "python";
-
+//.env 加载时机可能晚于模块初始化。放在函数里，真正启动 EasyOCR 时再读，更稳
+function getPythonPath(): string {
+  return process.env.EASY_OCR_PYTHON || "python";
+}
+//
+function getPythonScriptPath(file: string): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, "python", file)
+    : join(__dirname, "../../python", file);
+}
 /** 启动 EasyOCR Python 服务（开发环境 Python base 环境） */
 export function startOCR(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const serverPath = join(__dirname, "../../python/ocr_server.py");
-    ocrProcess = spawn(PYTHON_PATH, [serverPath]);
+  if (ready && ocrProcess && !ocrProcess.killed) return Promise.resolve();
+  if (startPromise) return startPromise;
 
-    const timer = setTimeout(
-      () => reject(new Error("EasyOCR 启动超时")),
-      60000,
-    );
+  startPromise = new Promise((resolve, reject) => {
+    const serverPath = getPythonScriptPath("ocr_server.py");
+    ocrProcess = spawn(getPythonPath(), [serverPath]);
 
-    // 等 Python 打印 "PaddleOCR ready" 字符串确认启动成功
+    const timer = setTimeout(() => {
+      startPromise = null;
+      reject(new Error("EasyOCR 启动超时"));
+    }, 60000);
+
     ocrProcess.stdout!.on("data", (data: Buffer) => {
       const msg = data.toString().trim();
-      if (msg.includes("EasyOCR ready"))  {
+
+      if (msg.includes("EasyOCR ready")) {
         clearTimeout(timer);
+        ready = true;
         resolve();
       }
-      if (msg) console.log("[OCR:stdout]", msg);
+
+      if (msg) console.log("[EasyOCR:stdout]", msg);
     });
 
     ocrProcess.stderr!.on("data", (data) => {
-      console.error("[OCR:stderr]", data.toString().trim());
+      console.error("[EasyOCR:stderr]", data.toString().trim());
     });
-    ocrProcess.on("error", (err) => reject(err));
+
+    ocrProcess.on("error", (err) => {
+      clearTimeout(timer);
+      ready = false;
+      startPromise = null;
+      reject(err);
+    });
+
     ocrProcess.on("exit", (code) => {
-      console.log("[OCR] EasyOCR 进程退出, 退出码:", code);
+      console.log("[EasyOCR] 进程退出, 退出码:", code);
+      ready = false;
+      startPromise = null;
+      ocrProcess = null;
     });
   });
+
+  return startPromise;
 }
 
 export function stopOCR(): void {
+  ready = false;
+  startPromise = null;
   ocrProcess?.kill();
+  ocrProcess = null;
 }
 
 /** 调用 EasyOCR HTTP 接口识别文字 */
@@ -77,6 +108,9 @@ export function recognize(imageBase64: string): Promise<{ text: string }> {
         });
       },
     );
+    req.setTimeout(30000, () => {
+      req.destroy(new Error("EasyOCR 请求超时"));
+    });
     req.on("error", reject);
     req.write(body);
     req.end();

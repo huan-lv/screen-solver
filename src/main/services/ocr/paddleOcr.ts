@@ -7,12 +7,20 @@
 import { spawn, ChildProcess } from "child_process";
 import http from "http";
 import { join } from "path";
-
+import { app } from "electron";
 let ocrProcess: ChildProcess | null = null;
 const OCR_PORT = 5002;
 // PaddleOCR 需要 Python 3.11（base 环境 3.13 不兼容，使用 conda paddle_env）
-const PYTHON_PATH = process.env.PADDLE_OCR_PYTHON || "python";
+function getPythonPath(): string {
+  return process.env.PADDLE_OCR_PYTHON || "python";
+}
 
+//
+function getPythonScriptPath(file: string): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, "python", file)
+    : join(__dirname, "../../python", file);
+}
 //
 let startPromise: Promise<void> | null = null;
 let ready = false;
@@ -22,8 +30,8 @@ export function startPaddleOCR(): Promise<void> {
   if (startPromise) return startPromise;
 
   startPromise = new Promise((resolve, reject) => {
-    const serverPath = join(__dirname, "../../python/ppocr_server.py");
-    ocrProcess = spawn(PYTHON_PATH, [serverPath]);
+    const serverPath = getPythonScriptPath("ppocr_server.py");
+    ocrProcess = spawn(getPythonPath(), [serverPath]);
 
     const timer = setTimeout(() => {
       startPromise = null;
@@ -63,7 +71,10 @@ export function startPaddleOCR(): Promise<void> {
 }
 //
 export function stopPaddleOCR(): void {
+  ready = false;
+  startPromise = null;
   ocrProcess?.kill();
+  ocrProcess = null;
 }
 //
 export function paddleOCR(imageBase64: string): Promise<{ text: string }> {
@@ -93,6 +104,9 @@ export function paddleOCR(imageBase64: string): Promise<{ text: string }> {
         });
       },
     );
+    req.setTimeout(30000, () => {
+      req.destroy(new Error("PaddleOCR 请求超时"));
+    });
     req.on("error", reject);
     req.write(body);
     req.end();

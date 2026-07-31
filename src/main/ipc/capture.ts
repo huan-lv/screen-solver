@@ -1,7 +1,7 @@
 import { ipcMain, desktopCapturer, screen, BrowserWindow } from "electron";
 import { closeOverlayWindow } from "../windows/overlayWindow";
 import { recognize } from "../services/ocr/ocrRouter";
-
+import { showQuestionForEdit } from "./ai";
 export function regCapture(): void {
   // ===== 全屏截图 =====
   ipcMain.handle("capture-fullscreen", async () => {
@@ -61,16 +61,9 @@ export function regCapture(): void {
       const result = await recognize(base64);
       console.log("[OCR] result:", result.text);
 
-      // → 将 OCR 识别结果推送给主窗口，由 HistoryView 触发 AI 请求
+      //OCR 识别成功-->直接调用打开编辑页面去确认搜索
       if (result.text.trim()) {
-        for (const win of BrowserWindow.getAllWindows()) {
-          if (!win.isDestroyed()) {
-            win.webContents.send("ocr-result", {
-              text: result.text,
-              imageBuffer: cropped.toPNG(),
-            });
-          }
-        }
+        await showQuestionForEdit(result.text);
       }
 
       return { imageBuffer: cropped.toPNG(), text: result.text };

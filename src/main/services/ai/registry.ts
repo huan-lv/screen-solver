@@ -82,14 +82,36 @@ function saveToEnv(key: string, value: string): void {
 }
 
 /** 设置页调用：更新 API Key + 当前模型（内存 + .env 双写，重启不丢） */
+//当用户输入新key时进行覆盖
 export function updateConfig(
   providerId: string,
   apiKeys: Record<string, string>,
 ): void {
   dynamicProvider = providerId;
-  dynamicKeys = { ...apiKeys };
   saveToEnv("ACTIVE_PROVIDER", providerId);
-  const key = apiKeys[providerId];
-  if (key) saveToEnv(`${providerId.toUpperCase()}_API_KEY`, key);
-  console.log("[Registry] 配置已持久化, provider:", providerId);
+  //key是否存在
+  const key = apiKeys[providerId]?.trim();
+
+  if (key){ 
+    // 覆盖
+    dynamicKeys[providerId]=key;
+    saveToEnv(`${providerId.toUpperCase()}_API_KEY`, key)
+  };
+  console.log("当前模型key值已保存, provider:", providerId);
+}
+
+//判断是否保存了当前模型得key
+export function hasProviderKey(providerId: string): boolean {
+  const key = dynamicKeys[providerId] || getEnv(`${providerId.toUpperCase()}_API_KEY`);
+  return Boolean(key?.trim());
+}
+//
+export function getProviderKeyStatus(): Record<string, boolean> {
+  return Object.keys(PROVIDER_TEMPLATES).reduce<Record<string, boolean>>(
+    (status, providerId) => {
+      status[providerId] = hasProviderKey(providerId);
+      return status;
+    },
+    {},
+  );
 }

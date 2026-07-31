@@ -11,11 +11,13 @@ import { buildPrompt } from "./prompt";
  *
  * @param text OCR 识别出的题目文字
  * @param providerId 模型标识，默认 "deepseek"
+ * @param signal? 停止信号
  * @returns AsyncGenerator，逐 token yield
  */
 export async function* solve(
   text: string,
   providerId: string = "deepseek",
+  signal: AbortSignal
 ): AsyncGenerator<string> {
   const provider = getProvider(providerId);
   const { system, user } = buildPrompt(text);
@@ -37,13 +39,16 @@ export async function* solve(
       temperature: 0.3, // 低温度 = 少发散 = 搜题答案更确定
       max_tokens: 800, // 限制输出长度，防止长篇大论
     }),
+    signal
   });
 
   if (!response.ok) {
     const errText = await response.text();
     throw new Error(`API 请求失败 (${response.status}): ${errText}`);
   }
-
+  if (!response.body) {
+    throw new Error("API 响应没有可读取的流");
+  }
   // 解析 SSE 流
   // 格式：data: {"choices":[{"delta":{"content":"..."}}]}\n\n
   //        ...
@@ -53,6 +58,7 @@ export async function* solve(
   let buffer = ""; // 缓冲区：处理跨 chunk 的 JSON 不完整情况
 
   while (true) {
+    if (signal?.aborted) return;
     const { done, value } = await reader.read();
     if (done) break;
 
