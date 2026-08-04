@@ -14,18 +14,9 @@
     <!-- 编辑模式：OCR 文字可修改，确认后发 AI -->
     <div v-if="mode === 'edit'" class="edit-area">
       <div class="edit-label">补充或修改题目（可编辑）：</div>
-      <textarea
-        ref="editRef"
-        v-model="editText"
-        class="edit-input"
-        placeholder="OCR 识别结果，可修改补充..."
-        @keydown.ctrl.enter="handleConfirm"
-      />
-      <button
-        class="btn-confirm"
-        :disabled="!editText.trim()"
-        @click="handleConfirm"
-      >
+      <textarea ref="editRef" v-model="editText" class="edit-input" placeholder="OCR 识别结果，可修改补充..."
+        @keydown.ctrl.enter="handleConfirm" />
+      <button class="btn-confirm" :disabled="!editText.trim()" @click="handleConfirm">
         确认搜题
       </button>
       <p class="edit-hint">编辑后点"确认搜题"或按 Ctrl+Enter</p>
@@ -33,11 +24,7 @@
 
     <!-- 查看模式：题目只读 + AI 回答 -->
     <template v-else>
-      <div
-        v-if="questionText"
-        class="question"
-        @click="questionExpanded = !questionExpanded"
-      >
+      <div v-if="questionText" class="question" @click="questionExpanded = !questionExpanded">
         <span class="q-label">题目</span>
         <span class="q-text">{{
           questionExpanded ? questionText : questionText.slice(0, 50) + "..."
@@ -59,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, inject } from "vue";
+import { ref, computed, nextTick, onMounted, inject, onUnmounted } from "vue";
 import { marked } from "marked";
 import { useTypewriter } from "@renderer/composables/useTypewriter";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -80,9 +67,11 @@ const editText = ref("");
 const editRef = ref<HTMLTextAreaElement | null>(null);
 const answerRef = ref<HTMLElement | null>(null);
 
+//
+const dispose: Array<() => void> = []
 onMounted(() => {
   // 接收 OCR 文字（编辑模式）
-  window.aiApi.onFloatQuestion((text: string, m: string | undefined) => {
+  const rem1 = window.aiApi.onFloatQuestion((text: string, m: string | undefined) => {
     if (m === "edit") {
       mode.value = "edit";
       editText.value = text;
@@ -97,21 +86,24 @@ onMounted(() => {
       start();
     }
   });
-
-  window.aiApi.onToken((token: string) => {
+  dispose.push(rem1)
+  const rem2 = window.aiApi.onToken((token: string) => {
     // 收到第一个 token 时自动切到 view 模式
     if (mode.value === "edit") mode.value = "view";
     push(token);
     fullAnswer.value += token;
     autoScroll();
   });
+  dispose.push(rem2)
+  const rem3 = window.aiApi.onDone(() => { });
+  dispose.push(rem3)
 
-  window.aiApi.onDone(() => {});
-  window.aiApi.onError((msg: string) => {
+  const rem4 = window.aiApi.onError((msg: string) => {
     const errText = `\n\n[错误] ${msg}`;
     push(errText);
     fullAnswer.value += errText;
   });
+  dispose.push(rem4)
 
   window.aiApi.floatReady();
 });
@@ -154,6 +146,10 @@ function handleClose(): void {
 function handleContinue(): void {
   window.floatApi.continueSearch();
 }
+onUnmounted(() => {
+  //卸载监听
+  dispose.splice(0).forEach((dispose) => dispose());
+})
 </script>
 
 <style scoped>
@@ -176,16 +172,19 @@ function handleContinue(): void {
   border-bottom: 1px solid #dee2e6;
   flex-shrink: 0;
 }
+
 .title {
   font-size: 12px;
   font-weight: 600;
   color: #495057;
 }
+
 .title-actions {
   -webkit-app-region: no-drag;
   display: flex;
   gap: 2px;
 }
+
 .btn-continue,
 .btn-close {
   border: none;
@@ -195,9 +194,11 @@ function handleContinue(): void {
   color: #6c757d;
   padding: 0 6px;
 }
+
 .btn-continue:hover {
   color: #212529;
 }
+
 .btn-close:hover {
   color: #e74c3c;
 }
@@ -209,11 +210,13 @@ function handleContinue(): void {
   flex-direction: column;
   padding: 8px 12px;
 }
+
 .edit-label {
   font-size: 12px;
   color: #6c757d;
   margin-bottom: 6px;
 }
+
 .edit-input {
   flex: 1;
   padding: 8px;
@@ -226,9 +229,11 @@ function handleContinue(): void {
   line-height: 1.6;
   min-height: 100px;
 }
+
 .edit-input:focus {
   border-color: #6c757d;
 }
+
 .btn-confirm {
   margin-top: 8px;
   padding: 8px 0;
@@ -239,13 +244,16 @@ function handleContinue(): void {
   font-size: 13px;
   cursor: pointer;
 }
+
 .btn-confirm:hover {
   background: #343a40;
 }
+
 .btn-confirm:disabled {
   opacity: 0.3;
   cursor: not-allowed;
 }
+
 .edit-hint {
   font-size: 10px;
   color: #adb5bd;
@@ -266,11 +274,13 @@ function handleContinue(): void {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .q-label {
   font-weight: 600;
   margin-right: 6px;
   color: #adb5bd;
 }
+
 .q-text {
   color: #495057;
 }
@@ -282,9 +292,11 @@ function handleContinue(): void {
   font-size: 14px;
   line-height: 1.7;
 }
+
 .answer::-webkit-scrollbar {
   width: 4px;
 }
+
 .answer::-webkit-scrollbar-thumb {
   background: #ccc;
   border-radius: 2px;
@@ -296,11 +308,14 @@ function handleContinue(): void {
   color: #495057;
   font-weight: bold;
 }
+
 @keyframes blink {
+
   0%,
   50% {
     opacity: 1;
   }
+
   51%,
   100% {
     opacity: 0;
@@ -315,6 +330,7 @@ function handleContinue(): void {
   background: #fff;
   flex-shrink: 0;
 }
+
 .actions button {
   padding: 4px 14px;
   border: 1px solid #ced4da;
@@ -324,10 +340,12 @@ function handleContinue(): void {
   cursor: pointer;
   color: #495057;
 }
+
 .actions button:hover:not(:disabled) {
   background: #e9ecef;
   border-color: #adb5bd;
 }
+
 .actions button:disabled {
   opacity: 0.3;
   cursor: not-allowed;

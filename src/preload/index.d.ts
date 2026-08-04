@@ -20,16 +20,20 @@ declare global {
       }) => Promise<Buffer>;
       cancelSelection: () => Promise<void>;
       closeOverlay: () => void;
+      onDisplayChanged: (
+        cb: (display: {
+          id: number;
+          bounds: { x: number; y: number; width: number; height: number };
+          scaleFactor: number;
+        }) => void,
+      ) => () => void;
     };
     aiApi: {
       AIsolve: (text: string) => void;
-      onToken: (cb: (token: string) => void) => ()=>void;
-      onDone: (cb: () => void) => void;
-      onError: (cb: (msg: string) => void) => void;
-      onOCRResult: (
-        cb: (data: { text: string; imageBuffer: ArrayBuffer }) => void,
-      ) => void;
-      onFloatQuestion: (cb: (text: string, mode?: string) => void) => void;
+      onToken: (cb: (token: string) => void) => () => void;
+      onDone: (cb: () => void) => () => () => void;
+      onError: (cb: (msg: string) => void) => () => void;
+      onFloatQuestion: (cb: (text: string, mode?: string) => void) => () => void;
       floatReady: () => void;
       stopStream: () => void;
     };
@@ -61,6 +65,7 @@ declare global {
         }[]
       >;
       delete: (id: number) => Promise<void>;
+      update: (cb: () => void) => () => void;
     };
   }
 }

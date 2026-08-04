@@ -8,16 +8,16 @@ import { closeFloatWindow, createFloatWindow } from "../windows/floatWindow";
  */
 export function regAI(): void {
   // Step 1：OCR 提取文字完成，展示可编辑文字给用户
-  ipcMain.on("ai-solve", async (_event, text: string) => {
-    await showQuestionForEdit(text);
+  ipcMain.on("ai-solve", async (_event, text: string, display) => {
+    await showQuestionForEdit(text, display);
   });
 }
 //展示提取文字成功后 确认搜题内容的页面
-export async function showQuestionForEdit(text: string): Promise<void> {
+export async function showQuestionForEdit(text: string, display): Promise<void> {
   closeFloatWindow();
   await new Promise((r) => setTimeout(r, 100));
 
-  const floatWin = createFloatWindow();
+  const floatWin = createFloatWindow(display);
 
   if (floatWin.webContents.isLoading()) {
     await new Promise<void>((resolve) => {

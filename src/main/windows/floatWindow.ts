@@ -12,23 +12,24 @@ import { join } from "path";
 
 let floatWindow: BrowserWindow | null = null;
 
-export function createFloatWindow(): BrowserWindow {
+export function createFloatWindow(display?): BrowserWindow {
   if (floatWindow && !floatWindow.isDestroyed()) {
     floatWindow.focus();
     return floatWindow;
   }
 
-  const { width: screenW } = screen.getPrimaryDisplay().workAreaSize;
+  const targetDisplay = display ?? screen.getPrimaryDisplay();
+  const workArea = targetDisplay.workArea;
 
   floatWindow = new BrowserWindow({
     width: 460,
     height: 380,
-    x: screenW - 480,
-    y: 80,
+    x: workArea.x + workArea.width - 480,
+    y: workArea.y + 80,
     frame: false,
     alwaysOnTop: true,
     skipTaskbar: true,
-    resizable: false, // 固定窗口大小，内容自适应
+    resizable: true, // 不固定窗口大小，内容自适应
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       sandbox: false,

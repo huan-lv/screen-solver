@@ -84,7 +84,16 @@ function createWindow(): void {
     mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
   }
 }
+// 申请单实例应用 锁
+const gotTheLock = app.requestSingleInstanceLock();
 
+//没有锁代表实例已存在直接退出当前的重复实例
+if (!gotTheLock) {
+  app.quit()
+} else {
+  console.log('实例创建')
+}
+// ============
 import {
   enableAutoLaunch,
   disableAutoLaunch,
@@ -100,7 +109,7 @@ function createTray(): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "开始搜题", click: () => createOverlayWindow() },
-      { label: "显示主窗口", click: () => BrowserWindow.getAllWindows()[0]?.show() },
+      { label: "显示主窗口", click: () => showMainwindow() },
       {
         label: "开机自启动",
         type: "checkbox",
@@ -118,9 +127,21 @@ function createTray(): void {
       },
     ]),
   );
-  tray.on("double-click", () => BrowserWindow.getAllWindows()[0]?.show());
+  tray.on("double-click", () => showMainwindow());
 }
+//确保显示主窗口 
+function showMainwindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+  };
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
 
+  mainWindow.show();
+  mainWindow.focus();
+}
 // ==== 启动 ====
 app.whenReady().then(async () => {
   //F12打开开发者模式
@@ -154,6 +175,7 @@ app.whenReady().then(async () => {
   else disableAutoLaunch();
   createTray();
   ipcMain.on("tray:refresh", () => refreshTray());
+  // 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

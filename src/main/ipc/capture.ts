@@ -1,5 +1,5 @@
-import { ipcMain, desktopCapturer, screen, BrowserWindow } from "electron";
-import { closeOverlayWindow } from "../windows/overlayWindow";
+import { ipcMain, desktopCapturer, screen } from "electron";
+import { closeOverlayWindow, getOverlayDisplay } from "../windows/overlayWindow";
 import { recognize } from "../services/ocr/ocrRouter";
 import { showQuestionForEdit } from "./ai";
 export function regCapture(): void {
@@ -36,34 +36,44 @@ export function regCapture(): void {
   ipcMain.handle(
     "capture-confirm-selection",
     async (_event, bounds: { x: number; y: number; w: number; h: number }) => {
-      // 先关蒙层再截图：半透明遮罩（rgba(0,0,0,0.5)）会压低对比度导致 OCR 准确率暴跌
+      //当前鼠标所在屏幕
+      const display = getOverlayDisplay() ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
       closeOverlayWindow();
-      // 等待窗口从屏幕上消失再截图
-      await new Promise((r) => setTimeout(r, 200));
-      const primaryDisplay = screen.getPrimaryDisplay();
-      const { width, height } = primaryDisplay.size;
-
+      await new Promise((r) => setTimeout(r, 300));
       const sources = await desktopCapturer.getSources({
-        types: ["screen"],
-        // thumbnailSize 指定最大尺寸，实际返回的缩略图可能被系统缩放
-        thumbnailSize: { width, height },
-      });
-      //通过得到的bounds在原始的souces图片上进行截图
-      const cropped = sources[0].thumbnail.crop({
-        x: bounds.x,
-        y: bounds.y,
-        width: bounds.w,
-        height: bounds.h,
-      });
+        types: ['screen'],
+        thumbnailSize: {
+          width: Math.round(display.bounds.width * display.scaleFactor),
+          height: Math.round(display.bounds.height * display.scaleFactor),
+        }
+      })
+      //根据display来匹配屏幕源
+      const source = sources.find((item) => item.display_id === String(display.id)) ?? sources[0];
+      //
+      const imageSize = source.thumbnail.getSize();
+      //scaleX / scaleY：SelectionMask 给的是窗口内 CSS 坐标。desktopCapturer 返回的是截图图片像素。Windows 125%、150% 缩放时，这两个不一定相等 所以要按实际 thumbnail 尺寸换算。
+      const scaleX = imageSize.width / display.bounds.width;
+      const scaleY = imageSize.height / display.bounds.height;
 
+      const cropX = Math.round(bounds.x * scaleX);
+      const cropY = Math.round(bounds.y * scaleY);
+      const cropW = Math.round(bounds.w * scaleX);
+      const cropH = Math.round(bounds.h * scaleY);
+      // 用换算后的像素坐标裁剪。
+      const cropped = source.thumbnail.crop({
+        x: Math.max(0, cropX),
+        y: Math.max(0, cropY),
+        width: Math.max(1, Math.min(cropW, imageSize.width - cropX)),
+        height: Math.max(1, Math.min(cropH, imageSize.height - cropY)),
+      });
       // → OCR 识别文字
       const base64 = cropped.toPNG().toString("base64");
       const result = await recognize(base64);
       console.log("[OCR] result:", result.text);
 
-      //OCR 识别成功-->直接调用打开编辑页面去确认搜索
+      //OCR 识别成功-->直接调用打开对应编辑页面去确认搜索
       if (result.text.trim()) {
-        await showQuestionForEdit(result.text);
+        await showQuestionForEdit(result.text,display);
       }
 
       return { imageBuffer: cropped.toPNG(), text: result.text };

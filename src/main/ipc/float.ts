@@ -1,4 +1,4 @@
-import { ipcMain } from "electron";
+import { ipcMain, BrowserWindow } from "electron";
 import { solve } from "../services/ai/router";
 import { createOverlayWindow } from "../windows/overlayWindow";
 import { saveHistoryRecord } from "../services/history";
@@ -57,6 +57,18 @@ export function regFloat(): void {
 
       // 只有当前请求仍然是最新请求，并且窗口还活着，才发 done
       if (requestId === currentRequestId && !floatWin.isDestroyed()) {
+        // 保存搜题记录
+        saveHistoryRecord({
+          questionText: finalText,
+          answerText: fullResponse,
+          provider: providerId,
+        });
+        //ocr完成的消息广播给所有窗口  只有历史页窗口会接收并更新
+        BrowserWindow.getAllWindows().forEach((win) => {
+          if (!win.isDestroyed()) {
+            win.webContents.send("history-update")
+          }
+        })
         floatWin.webContents.send("ai-done");
       }
 

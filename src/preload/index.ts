@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 //
 const captureApi = {
   captureFullScreen: () => ipcRenderer.invoke("capture-fullscreen"),
@@ -14,6 +14,21 @@ const overlayApi = {
   cancelSelection: () => ipcRenderer.invoke("capture-cancel-selection"),
   // 关闭 overlay 窗口（渲染进程触发，比如按了 Esc）
   closeOverlay: () => ipcRenderer.send("overlay-close"),
+  //overlay-display-changed,主进程通知切换屏幕 渲染进程接收
+  onDisplayChanged: (cb: (display: { id: number; bounds: { x: number; y: number; width: number; height: number }; scaleFactor: number }) => void): (() => void) => {
+    const handler = (
+      _e: IpcRendererEvent,
+      display: {
+        id: number;
+        bounds: { x: number; y: number; width: number; height: number };
+        scaleFactor: number;
+      },
+    ): void => cb(display);
+
+    ipcRenderer.on("overlay-display-changed", handler);
+
+    return () => ipcRenderer.removeListener("overlay-display-changed", handler);
+  }
 };
 const aiApi = {
   //发送ocr文字给ai 渲染---主
@@ -37,9 +52,6 @@ const aiApi = {
     ipcRenderer.on("ai-error", handler);
     return () => ipcRenderer.removeListener('ai-error', handler);
   },
-  //这里的data由confirmSelection传入
-  onOCRResult: (cb: (data: { text: string; imageBuffer: Buffer }) => void) =>
-    ipcRenderer.on("ocr-result", (_e, data) => cb(data)),
   // ==============
   //悬浮窗接收题目，第二个参数是模式 edit/view
   onFloatQuestion: (cb: (text: string, mode?: string) => void) => {
@@ -64,6 +76,11 @@ const historyApi = {
   getList: (page?: number, pageSize?: number) =>
     ipcRenderer.invoke("history-list", page, pageSize),
   delete: (id: number) => ipcRenderer.invoke("history-delete", id),
+  update: (cb: () => void) => {
+    const handler = (): void => cb();
+    ipcRenderer.on("history-update", handler);
+    return () => ipcRenderer.removeListener('history-update', handler);
+  }
 };
 //设置
 const settingsApi = {

@@ -4,7 +4,8 @@
  * 数据源优先级：用户设置页动态配置 > .env 文件 > 默认值
  * 用户在设置页修改 API Key / 模型后，调用 updateConfig() 更新内存缓存，即时生效
  */
-import { app } from "electron";
+// electorn-store来保存配置
+import Store from "electron-store"
 export interface Provider {
   id: string;
   name: string;
@@ -44,6 +45,8 @@ const PROVIDER_TEMPLATES: Record<string, Omit<Provider, "apiKey">> = {
 // 用户设置页动态配置（内存级，重启丢失，需配合 .env 持久化）
 let dynamicKeys: Record<string, string> = {};
 let dynamicProvider: string = "";
+// 
+const store = new Store<{ activeProvider?: string; apiKeys?: Record<string, string> }>();
 
 function getEnv(key: string): string {
   const e = process["env"] as Record<string, string | undefined>;
@@ -54,33 +57,15 @@ function getEnv(key: string): string {
 export function getProvider(id: string): Provider {
   const template = PROVIDER_TEMPLATES[id];
   if (!template) throw new Error(`未知模型: ${id}`);
-  const apiKey = dynamicKeys[id] || getEnv(`${id.toUpperCase()}_API_KEY`);
+  const storeKey = store.get("apiKeys") || {};
+  const apiKey = dynamicKeys[id] || storeKey[id] || getEnv(`${id.toUpperCase()}_API_KEY`);
   return { ...template, apiKey };
 }
 
 /** 获取当前激活的模型 ID */
 export function getActiveProviderId(): string {
-  return dynamicProvider || getEnv("ACTIVE_PROVIDER") || "deepseek";
+  return dynamicProvider || store.get("activeProvider") || getEnv("ACTIVE_PROVIDER") || "deepseek"
 }
-
-import { readFileSync, writeFileSync, existsSync } from "fs";
-import { join } from "path";
-
-/** 写入 .env 文件，持久化（重启不丢） */
-function saveToEnv(key: string, value: string): void {
-  const envPath = app.isPackaged
-    ? join(process.resourcesPath, ".env")
-    : join(__dirname, "../../.env");
-  let content = existsSync(envPath) ? readFileSync(envPath, "utf-8") : "";
-  const regex = new RegExp(`^${key}=.*$`, "m");
-  if (regex.test(content)) {
-    content = content.replace(regex, `${key}=${value}`);
-  } else {
-    content += `${content.endsWith("\n") || content.length === 0 ? "" : "\n"}${key}=${value}\n`;
-  }
-  writeFileSync(envPath, content);
-}
-
 /** 设置页调用：更新 API Key + 当前模型（内存 + .env 双写，重启不丢） */
 //当用户输入新key时进行覆盖
 export function updateConfig(
@@ -88,21 +73,26 @@ export function updateConfig(
   apiKeys: Record<string, string>,
 ): void {
   dynamicProvider = providerId;
-  saveToEnv("ACTIVE_PROVIDER", providerId);
-  //key是否存在
+  store.set("activeProvider", providerId);
   const key = apiKeys[providerId]?.trim();
-
-  if (key){ 
+  if (key) {
     // 覆盖
-    dynamicKeys[providerId]=key;
-    saveToEnv(`${providerId.toUpperCase()}_API_KEY`, key)
+    dynamicKeys[providerId] = key;
+    const storedKeys = store.get("apiKeys") || {};
+    storedKeys[providerId] = key;
+    store.set("apiKeys", storedKeys);
   };
   console.log("当前模型key值已保存, provider:", providerId);
 }
 
 //判断是否保存了当前模型得key
 export function hasProviderKey(providerId: string): boolean {
-  const key = dynamicKeys[providerId] || getEnv(`${providerId.toUpperCase()}_API_KEY`);
+  const storedKeys = store.get("apiKeys") || {};
+  const key =
+    dynamicKeys[providerId] ||
+    storedKeys[providerId] ||
+    getEnv(`${providerId.toUpperCase()}_API_KEY`);
+
   return Boolean(key?.trim());
 }
 //

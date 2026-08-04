@@ -2,11 +2,16 @@
 <!-- 展示界面就是selectionMask -->
 <template>
   <!-- @select会接收到框选完成后的bounds -->
-  <SelectionMask @selected="handleSelected" @cancel="handleCancel" />
+   <!-- 通过 :key="maskKey" 强制 Vue 重建 SelectionMask。 -->
+  <SelectionMask :key="maskKey" @selected="handleSelected" @cancel="handleCancel" />
 </template>
 
 <script setup lang="ts">
+import {ref,onMounted,onUnmounted} from "vue";
 import SelectionMask from "@renderer/components/SelectionMask.vue";
+
+const maskKey = ref(0);
+let disposeDisplayChanged: (() => void) | null = null;
 
 /** 框选完成 → IPC 发给主进程截图 + OCR */
 async function handleSelected(bounds: {
@@ -16,6 +21,7 @@ async function handleSelected(bounds: {
   h: number;
 }): Promise<void> {
   try {
+    //此处接收用户框选完的坐标等
     // 传入框选范围--进行截图
     await window.overlayApi.confirmSelection(bounds);
   } catch (err) {
@@ -27,6 +33,17 @@ async function handleSelected(bounds: {
 function handleCancel(): void {
   window.overlayApi.cancelSelection();
 }
+
+onMounted(() => {
+  disposeDisplayChanged = window.overlayApi.onDisplayChanged(() => {
+    maskKey.value += 1;
+  });
+});
+
+onUnmounted(() => {
+  disposeDisplayChanged?.();
+  disposeDisplayChanged = null;
+});
 </script>
 
 <style>

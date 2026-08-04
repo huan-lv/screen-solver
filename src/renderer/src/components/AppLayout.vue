@@ -11,7 +11,7 @@
           class="nav-item"
           active-class="nav-item--active"
         >
-          <span class="nav-icon">📋</span>
+          <span class="nav-icon"></span>
           <span class="nav-label">搜题历史</span>
         </router-link>
         <router-link
@@ -19,7 +19,7 @@
           class="nav-item"
           active-class="nav-item--active"
         >
-          <span class="nav-icon">⚙</span>
+          <span class="nav-icon"></span>
           <span class="nav-label">设置</span>
         </router-link>
       </nav>
