@@ -45,34 +45,39 @@ defineExpose({ show });
 <style scoped>
 .toast {
   position: fixed;
-  bottom: 32px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 10px 24px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
   z-index: 99999;
   pointer-events: none; /* 不阻挡鼠标事件 */
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 10px 28px rgba(20, 28, 38, 0.18);
+  backdrop-filter: blur(14px);
 }
 .toast--info {
-  background: #2d3436;
+  background: rgba(32, 40, 51, 0.82);
   color: #fff;
 }
 .toast--success {
-  background: #00b894;
+  background: rgba(61, 111, 216, 0.88);
   color: #fff;
 }
 .toast--error {
-  background: #e17055;
+  background: rgba(216, 79, 79, 0.9);
   color: #fff;
 }
 
 /* 进入/离开动画 */
 .toast-fade-enter-active,
 .toast-fade-leave-active {
-  transition: all 0.3s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 .toast-fade-enter-from,
 .toast-fade-leave-to {

@@ -28,7 +28,9 @@ const overlayApi = {
     ipcRenderer.on("overlay-display-changed", handler);
 
     return () => ipcRenderer.removeListener("overlay-display-changed", handler);
-  }
+  },
+  copySelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('copy-selection', bounds),
+  extractSelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('extract-selection', bounds)
 };
 const aiApi = {
   //发送ocr文字给ai 渲染---主
@@ -54,12 +56,12 @@ const aiApi = {
   },
   // ==============
   //悬浮窗接收题目，第二个参数是模式 edit/view
-  onFloatQuestion: (cb: (text: string, mode?: string) => void) => {
-    const handler = (_e, text: string, mode: string) => cb(text, mode)
+  onFloatQuestion: (cb: (text: string, mode?: string, imageDataUrl?: string) => void) => {
+    const handler = (_e, text: string, mode: string, imageDataUrl?: string) => cb(text, mode, imageDataUrl)
     ipcRenderer.on("float-question", handler);
     return () => ipcRenderer.removeListener('float-question', handler);
   },
-  // 悬浮窗通知主进程"我已就绪"
+  // 渲染进程通知主进程"我已就绪"
   floatReady: () => ipcRenderer.send("float-ready"),
 
   // 停止生成

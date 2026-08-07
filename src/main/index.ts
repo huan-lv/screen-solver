@@ -28,9 +28,6 @@ const envPath = app.isPackaged
 dotenv.config({ path: envPath });
 import { is } from "@electron-toolkit/utils";
 import icon from "../../resources/icon.png?asset";
-import Store from "electron-store";
-//store
-const store = new Store();
 // IPC 模块注册
 import { regCapture } from "./ipc/capture";
 import { regAI } from "./ipc/ai";
@@ -89,15 +86,54 @@ const gotTheLock = app.requestSingleInstanceLock();
 
 //没有锁代表实例已存在直接退出当前的重复实例
 if (!gotTheLock) {
-  app.quit()
+  app.exit(0);
 } else {
   console.log('实例创建')
+  // ==== 启动 ====
+  app.whenReady().then(async () => {
+    //F12打开开发者模式
+    globalShortcut.register("F12", () => {
+      const win = BrowserWindow.getFocusedWindow();
+      if (win) {
+        win.webContents.toggleDevTools();
+      }
+    });
+    globalShortcut.register("CommandOrControl+Shift+I", () => {
+      const win = BrowserWindow.getFocusedWindow();
+      if (win) {
+        win.webContents.toggleDevTools();
+      }
+    });
+    // SQLite 初始化
+    try {
+      await initDatabase();
+    } catch (err: any) {
+      console.error("[DB] SQLite 初始化失败:", err.message);
+    }
+    regCapture(); // 截图 + OCR handler
+    regShortcuts(); // F2 / Esc
+    regAI(); // AI 搜题 + 悬浮窗管理 + 设置更新
+    regHistory(); // 历史记录 CRUD
+    regFloat(); //float
+    regSetting(); //设置
+    createWindow();
+    const savedAutoLaunch =getSavedAutoLaunch();
+    if (savedAutoLaunch) enableAutoLaunch();
+    else disableAutoLaunch();
+    createTray();
+    ipcMain.on("tray:refresh", () => refreshTray());
+    // 
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
 }
 // ============
 import {
   enableAutoLaunch,
   disableAutoLaunch,
   isAutoLaunchEnabled,
+  getSavedAutoLaunch
 } from "./services/setting";
 /** 系统托盘 — 右键菜单：搜题 / 显示 / 退出 */
 /** 创建/重建系统托盘（可重复调用，内部先销毁旧托盘） */
@@ -108,7 +144,7 @@ function createTray(): void {
   tray.setToolTip("Screen Solver");
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: "开始搜题", click: () => createOverlayWindow() },
+      { label: "开始搜题 (F2)", click: () => createOverlayWindow() },
       { label: "显示主窗口", click: () => showMainwindow() },
       {
         label: "开机自启动",
@@ -142,44 +178,7 @@ function showMainwindow(): void {
   mainWindow.show();
   mainWindow.focus();
 }
-// ==== 启动 ====
-app.whenReady().then(async () => {
-  //F12打开开发者模式
-  globalShortcut.register("F12", () => {
-    const win = BrowserWindow.getFocusedWindow();
-    if (win) {
-      win.webContents.toggleDevTools();
-    }
-  });
-  globalShortcut.register("CommandOrControl+Shift+I", () => {
-    const win = BrowserWindow.getFocusedWindow();
-    if (win) {
-      win.webContents.toggleDevTools();
-    }
-  });
-  // SQLite 初始化
-  try {
-    await initDatabase();
-  } catch (err: any) {
-    console.error("[DB] SQLite 初始化失败:", err.message);
-  }
-  regCapture(); // 截图 + OCR handler
-  regShortcuts(); // Alt+Shift+Q / Esc
-  regAI(); // AI 搜题 + 悬浮窗管理 + 设置更新
-  regHistory(); // 历史记录 CRUD
-  regFloat(); //float
-  regSetting(); //设置
-  createWindow();
-  const savedAutoLaunch = store.get("autoLaunch", true) as boolean;
-  if (savedAutoLaunch) enableAutoLaunch();
-  else disableAutoLaunch();
-  createTray();
-  ipcMain.on("tray:refresh", () => refreshTray());
-  // 
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
-});
+
 
 import { stopOCR } from "./services/ocr/easyOcr";
 import { stopPaddleOCR } from "./services/ocr/paddleOcr";

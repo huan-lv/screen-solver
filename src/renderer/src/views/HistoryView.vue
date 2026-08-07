@@ -4,32 +4,39 @@
 
     <div v-if="list.length === 0" class="empty">
       <p>暂无搜题记录</p>
-      <p class="hint">按 <kbd>Alt+Shift+Q</kbd> 开始搜题</p>
+      <p class="hint">按 <kbd>F2</kbd> 开始搜题</p>
     </div>
 
     <div v-else class="list">
       <div v-for="item in list" :key="item.id" class="item" :class="{ expanded: expandedId === item.id }"
         @click="expandedId = expandedId === item.id ? null : item.id">
-        <div class="item-top">
-          <span class="item-time">{{ formatTime(item.createdAt) }}</span>
+        <div class="item-main">
+          <div class="item-top">
+            <div class="item-meta">
+              <span class="item-time">{{ formatTime(item.createdAt) }}</span>
+              <span class="item-provider">{{ formatProvider(item.provider) }}</span>
+            </div>
+          </div>
+          <div class="item-q">{{ item.questionText }}</div>
+        </div>
+        <div class="item-side">
           <button class="item-delete" @click.stop="handleDelete(item.id)">
             ×
           </button>
+          <button
+            class="item-enter"
+            title="再次搜索"
+            @click.stop="handleReSearch(item)"
+          >
+            →
+          </button>
         </div>
-        <div class="item-q">{{ item.questionText }}</div>
-        <button
-          class="item-enter"
-          title="再次搜索"
-          @click.stop="handleReSearch(item)"
-        >
-          →
-        </button>
         <div v-if="expandedId === item.id" class="item-answer">
           <div class="answer-top">
             <span class="answer-label">答案</span>
           </div>
           <div class="item-a">
-            {{ formatAnswer(item.answerText) }}
+            {{ formatAnswer(item.answerText) || "暂无答案" }}
           </div>
           <div class="answer-actions">
             <button
@@ -70,8 +77,11 @@ async function refreshList(): Promise<void> {
 
 //删除
 async function handleDelete(id: number): Promise<void> {
+  if (!window.confirm("确定删除这条记录吗？")) return;
+
   await window.historyApi.delete(id);
   list.value = list.value.filter((item) => item.id !== id);
+  showToast?.("记录已删除", "success");
 }
 
 //再次搜索
@@ -98,6 +108,18 @@ function formatAnswer(answerText: string): string {
     .trim();
 }
 
+//模型名称
+function formatProvider(provider: string): string {
+  const names: Record<string, string> = {
+    deepseek: "DeepSeek",
+    qwen: "通义千问",
+    zhipu: "智谱 GLM",
+    gpt5: "GPT-5",
+  };
+
+  return names[provider] || provider || "未知模型";
+}
+
 //时间
 function formatTime(dateStr: string): string {
   const d = new Date(dateStr);
@@ -119,94 +141,163 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.history-view {
+  max-width: 980px;
+}
+
 .history-view h2 {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 16px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ui-text);
+  margin-bottom: 10px;
+  letter-spacing: 0;
 }
 
 .empty {
-  color: #adb5bd;
+  display: grid;
+  align-content: center;
+  place-items: center;
+  min-height: 180px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  color: var(--ui-text-faint);
   font-size: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-soft);
+  backdrop-filter: blur(12px);
 }
 
 .hint {
   font-size: 12px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 kbd {
-  background: #e9ecef;
-  border: 1px solid #ced4da;
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 4px;
   padding: 1px 5px;
   font-size: 11px;
+  color: var(--ui-text-muted);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .item {
-  position: relative;
-  min-height: 58px;
-  padding: 2px 12px 8px 12px;
-  border: 1px solid #e9ecef;
-  border-radius: 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  column-gap: 8px;
+  min-height: 54px;
+  padding: 8px 8px 9px 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
   cursor: pointer;
+  box-shadow: var(--ui-shadow-soft);
+  backdrop-filter: blur(12px);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.12s ease;
 }
 
 .item:hover {
-  background: #f8f9fa;
+  background: var(--ui-surface-strong);
+  border-color: rgba(61, 111, 216, 0.2);
+  box-shadow: var(--ui-shadow);
+  transform: translateY(-1px);
 }
 
 .item.expanded {
-  border-color: #ced4da;
+  border-color: rgba(61, 111, 216, 0.24);
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.item-main {
+  min-width: 0;
 }
 
 .item-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
 }
 
 .item-time {
   font-size: 11px;
-  color: #adb5bd;
+  color: var(--ui-text-faint);
+}
+
+.item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.item-provider {
+  max-width: 90px;
+  padding: 1px 7px;
+  border: 1px solid rgba(61, 111, 216, 0.14);
+  border-radius: 999px;
+  color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+  font-size: 10px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
 }
 
 .item-enter,
 .item-delete {
-  width: 24px;
-  height: 20px;
-  border: none;
-  background: none;
+  width: 25px;
+  height: 22px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
   font-size: 14px;
-  color: #ced4da;
+  color: var(--ui-text-faint);
   cursor: pointer;
-}
-
-.item-enter {
-  position: absolute;
-  right:12px;
-  top: 26px;
+  line-height: 1;
 }
 
 .item-enter:hover {
-  color: #495057;
+  color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+  border-color: rgba(61, 111, 216, 0.14);
+}
+
+.item-enter:active,
+.item-delete:active,
+.answer-copy:active {
+  transform: translateY(1px);
 }
 
 .item-delete:hover {
-  color: #e74c3c;
+  color: var(--ui-danger);
+  background: rgba(216, 79, 79, 0.08);
+  border-color: rgba(216, 79, 79, 0.18);
 }
 
 .item-q {
   font-size: 13px;
-  color: #495057;
+  color: var(--ui-text);
   line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -218,48 +309,64 @@ kbd {
 }
 
 .item-answer {
+  grid-column: 1 / -1;
   position: relative;
-  margin-top: 8px;
-  padding: 8px 0 0px;
-  border-top: 1px solid #f1f3f5;
+  margin-top: 7px;
+  padding: 7px 58px 7px 0;
+  border-top: 1px solid var(--ui-border);
 }
 
 .answer-top {
   display: flex;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .answer-label {
   font-size: 11px;
-  color: #adb5bd;
+  color: var(--ui-text-faint);
 }
 
 .answer-actions {
   position: absolute;
   right: 0;
-  bottom: 0px;
+  bottom: 7px;
 }
 
 .answer-copy {
-  padding: 2px 8px;
-  border: 1px solid #dee2e6;
-  border-radius: 3px;
-  background: #fff;
-  color: #6c757d;
+  min-width: 44px;
+  padding: 3px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--ui-text-muted);
   font-size: 11px;
   cursor: pointer;
 }
 
 .answer-copy:hover {
-  background: #f1f3f5;
-  color: #495057;
+  background: var(--ui-accent-soft);
+  border-color: rgba(61, 111, 216, 0.16);
+  color: var(--ui-accent);
 }
 
 .item-a {
+  max-height: 260px;
+  overflow-y: auto;
   font-size: 13px;
-  color: #333;
-  line-height: 1.7;
+  color: var(--ui-text);
+  line-height: 1.65;
+  word-break: break-word;
   white-space: pre-wrap;
+  padding-right: 2px;
+}
+
+.item-a::-webkit-scrollbar {
+  width: 5px;
+}
+
+.item-a::-webkit-scrollbar-thumb {
+  background: rgba(93, 105, 117, 0.28);
+  border-radius: 999px;
 }
 </style>

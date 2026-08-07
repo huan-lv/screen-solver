@@ -10,15 +10,12 @@ import { spawn, ChildProcess } from "child_process";
 import http from "http";
 import { join } from "path";
 import { app } from "electron";
+import { resolvePythonRuntime } from "./pythonRuntime";
 let ocrProcess: ChildProcess | null = null;
 //启动状态
 let startPromise: Promise<void> | null = null;
 let ready = false;
 const OCR_PORT = 5001;
-//.env 加载时机可能晚于模块初始化。放在函数里，真正启动 EasyOCR 时再读，更稳
-function getPythonPath(): string {
-  return process.env.EASY_OCR_PYTHON || "python";
-}
 //
 function getPythonScriptPath(file: string): string {
   return app.isPackaged
@@ -30,9 +27,22 @@ export function startOCR(): Promise<void> {
   if (ready && ocrProcess && !ocrProcess.killed) return Promise.resolve();
   if (startPromise) return startPromise;
 
+  const serverPath = getPythonScriptPath("ocr_server.py");
+  let pythonRuntime;
+  try {
+    pythonRuntime = resolvePythonRuntime("EASY_OCR_PYTHON", {
+      engineName: "EasyOCR",
+      preferredVersion: "3.11",
+    });
+  } catch (err) {
+    return Promise.reject(err);
+  }
+
   startPromise = new Promise((resolve, reject) => {
-    const serverPath = getPythonScriptPath("ocr_server.py");
-    ocrProcess = spawn(getPythonPath(), [serverPath]);
+    ocrProcess = spawn(pythonRuntime.command, [
+      ...pythonRuntime.argsPrefix,
+      serverPath,
+    ]);
 
     const timer = setTimeout(() => {
       startPromise = null;
@@ -59,11 +69,23 @@ export function startOCR(): Promise<void> {
       clearTimeout(timer);
       ready = false;
       startPromise = null;
-      reject(err);
+      reject(
+        new Error(
+          `EasyOCR 启动失败: ${err.message}，Python: ${pythonRuntime.label}`,
+        ),
+      );
     });
 
     ocrProcess.on("exit", (code) => {
       console.log("[EasyOCR] 进程退出, 退出码:", code);
+      if (!ready) {
+        clearTimeout(timer);
+        reject(
+          new Error(
+            `EasyOCR 启动失败，进程提前退出，退出码: ${code}，Python: ${pythonRuntime.label}`,
+          ),
+        );
+      }
       ready = false;
       startPromise = null;
       ocrProcess = null;

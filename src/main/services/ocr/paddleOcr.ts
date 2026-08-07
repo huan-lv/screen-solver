@@ -8,12 +8,9 @@ import { spawn, ChildProcess } from "child_process";
 import http from "http";
 import { join } from "path";
 import { app } from "electron";
+import { resolvePythonRuntime } from "./pythonRuntime";
 let ocrProcess: ChildProcess | null = null;
 const OCR_PORT = 5002;
-// PaddleOCR 需要 Python 3.11（base 环境 3.13 不兼容，使用 conda paddle_env）
-function getPythonPath(): string {
-  return process.env.PADDLE_OCR_PYTHON || "python";
-}
 
 //
 function getPythonScriptPath(file: string): string {
@@ -29,9 +26,22 @@ export function startPaddleOCR(): Promise<void> {
   if (ready && ocrProcess && !ocrProcess.killed) return Promise.resolve();
   if (startPromise) return startPromise;
 
+  const serverPath = getPythonScriptPath("ppocr_server.py");
+  let pythonRuntime;
+  try {
+    pythonRuntime = resolvePythonRuntime("PADDLE_OCR_PYTHON", {
+      engineName: "PaddleOCR",
+      preferredVersion: "3.11",
+    });
+  } catch (err) {
+    return Promise.reject(err);
+  }
+
   startPromise = new Promise((resolve, reject) => {
-    const serverPath = getPythonScriptPath("ppocr_server.py");
-    ocrProcess = spawn(getPythonPath(), [serverPath]);
+    ocrProcess = spawn(pythonRuntime.command, [
+      ...pythonRuntime.argsPrefix,
+      serverPath,
+    ]);
 
     const timer = setTimeout(() => {
       startPromise = null;
@@ -56,11 +66,23 @@ export function startPaddleOCR(): Promise<void> {
       clearTimeout(timer);
       ready = false;
       startPromise = null;
-      reject(err);
+      reject(
+        new Error(
+          `PaddleOCR 启动失败: ${err.message}，Python: ${pythonRuntime.label}`,
+        ),
+      );
     });
 
     ocrProcess.on("exit", (code) => {
       console.log("[PaddleOCR] 进程退出, 退出码:", code);
+      if (!ready) {
+        clearTimeout(timer);
+        reject(
+          new Error(
+            `PaddleOCR 启动失败，进程提前退出，退出码: ${code}，Python: ${pythonRuntime.label}`,
+          ),
+        );
+      }
       ready = false;
       startPromise = null;
       ocrProcess = null;

@@ -44,73 +44,98 @@
   display: flex;
   height: 100vh;
   overflow: hidden;
-  background: #f8f9fa;
+  background: var(--ui-bg);
 }
 
 .sidebar {
-  width: 180px;
-  background: #fff;
-  border-right: 1px solid #dee2e6;
+  width: 168px;
+  background: rgba(255, 255, 255, 0.74);
+  border-right: 1px solid var(--ui-border);
+  box-shadow: 8px 0 24px rgba(17, 24, 39, 0.035);
+  backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
 }
 
 .sidebar-header {
-  padding: 18px 14px 10px;
-  border-bottom: 1px solid #f1f3f5;
+  padding: 14px 12px 10px;
+  border-bottom: 1px solid var(--ui-border);
 }
+
 .sidebar-header h2 {
-  font-size: 15px;
-  font-weight: 600;
-  color: #333;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ui-text);
   margin: 0;
+  letter-spacing: 0;
 }
 
 .sidebar-nav {
   flex: 1;
-  padding: 6px;
+  padding: 8px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
   border-radius: 6px;
-  color: #495057;
+  color: var(--ui-text-muted);
   text-decoration: none;
   font-size: 13px;
-  margin-bottom: 1px;
+  margin-bottom: 4px;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s ease,
+    box-shadow 0.16s ease;
 }
+
 .nav-item:hover {
-  background: #f1f3f5;
+  background: rgba(255, 255, 255, 0.82);
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+  transform: translateX(1px);
 }
+
 .nav-item--active {
-  background: #e9ecef;
-  color: #212529;
-  font-weight: 500;
+  background: rgba(61, 111, 216, 0.09);
+  border-color: rgba(61, 111, 216, 0.17);
+  color: var(--ui-accent);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--ui-accent);
 }
 
 .nav-icon {
-  font-size: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.38;
 }
+
 .nav-label {
   white-space: nowrap;
 }
 
 .sidebar-footer {
-  padding: 10px 14px;
-  border-top: 1px solid #f1f3f5;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ui-border);
 }
+
 .version {
   font-size: 10px;
-  color: #adb5bd;
+  color: var(--ui-text-faint);
 }
 
 .content {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 24px;
+  padding: 14px 16px;
 }
 </style>

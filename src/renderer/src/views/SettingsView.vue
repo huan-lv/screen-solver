@@ -89,69 +89,124 @@ function handleChange(): void {
 
 <style scoped>
 .settings-view {
-  max-width: 420px;
+  max-width: 520px;
 }
+
 .settings-view h2 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 20px;
-  color: #333;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--ui-text);
 }
+
 .setting-group {
-  margin-bottom: 16px;
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-soft);
+  backdrop-filter: blur(12px);
 }
+
 .setting-group label {
   display: block;
   font-size: 13px;
-  font-weight: 600;
-  color: #555;
-  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--ui-text);
+  margin-bottom: 6px;
 }
+
 .setting-group select,
 .setting-group input {
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid #ced4da;
-  border-radius: 4px;
+  height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 7px;
   font-size: 13px;
-  background: #fff;
-  color: #333;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ui-text);
   outline: none;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
+
+.setting-group select:hover,
+.setting-group input:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(61, 111, 216, 0.24);
+}
+
 .setting-group select:focus,
 .setting-group input:focus {
-  border-color: #6c757d;
+  border-color: rgba(61, 111, 216, 0.52);
+  box-shadow: var(--ui-focus);
 }
+
 .desc {
   font-size: 11px;
-  color: #adb5bd;
-  margin-top: 2px;
+  color: var(--ui-text-faint);
+  margin-top: 5px;
 }
+
 .open-btn {
   font-size: 13px;
   margin-bottom: 10px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-soft);
   display: flex;
   align-items: center;
   gap: 10px;
+  color: var(--ui-text-muted);
+  backdrop-filter: blur(12px);
 }
+
+.open-btn input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--ui-accent);
+}
+
 .btn-save {
-  padding: 8px 24px;
-  border: none;
-  border-radius: 4px;
-  background: #495057;
-  color: #fff;
+  min-width: 104px;
+  min-height: 34px;
+  padding: 7px 18px;
+  border: 1px solid rgba(61, 111, 216, 0.2);
+  border-radius: 7px;
+  background: var(--ui-accent);
+  color: white;
   font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 6px 14px rgba(61, 111, 216, 0.16);
 }
+
 .btn-save:hover {
-  background: #343a40;
+  background: var(--ui-accent-hover);
+  box-shadow: 0 8px 18px rgba(61, 111, 216, 0.22);
+  transform: translateY(-1px);
 }
+
+.btn-save:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 10px rgba(61, 111, 216, 0.16);
+}
+
 .current {
   font-size: 13px;
-  color: #495057;
-  margin-bottom: 16px;
+  color: var(--ui-text-muted);
+  margin-bottom: 10px;
 }
+
 .current strong {
-  color: #212529;
+  color: var(--ui-accent);
+  font-weight: 700;
 }
 </style>

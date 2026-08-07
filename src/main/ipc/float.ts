@@ -105,3 +105,46 @@ export function regFloat(): void {
     setTimeout(() => createOverlayWindow(), 150);
   });
 }
+//展示提取文字成功后 确认搜题内容的页面
+export async function showQuestionForEdit(text: string, display, imageDataUrl?: string): Promise<void> {
+  closeFloatWindow();
+  await new Promise((r) => setTimeout(r, 100));
+
+  const floatWin = createFloatWindow(display);
+  //判断 FloatView 页面是否还在加载中
+  if (floatWin.webContents.isLoading()) {
+    // 创建一个 Promise，让当前函数暂停等待 当调用resolve()后
+    // 后面代码才会执行
+    await new Promise<void>((resolve) => {
+      const onReady = (event: Electron.IpcMainEvent): void => {
+        // 判断这个 float-ready 是不是当前这个悬浮窗发来的
+        if (event.sender === floatWin.webContents) {
+          ipcMain.removeListener("float-ready", onReady);
+          resolve();
+        }
+      };
+      // 开始监听
+      //当收到float-ready时 执行onready
+      ipcMain.on("float-ready", onReady);
+    });
+  }
+  //由于await promise 所以只有当收到float-ready才会执行后续代码
+  
+  floatWin.webContents.send("float-question", text, "edit", imageDataUrl);
+}
+//提取文字成功 直接展示文字界面
+export async function showExtract(text: string, display): Promise<void> {
+  closeFloatWindow();
+  await new Promise((r) => setTimeout(r, 100));
+  const floatWin = createFloatWindow(display);
+  if(floatWin.webContents.isLoading()){
+    await new Promise<void>((resolve)=>{
+      const onReady=(event:Electron.IpcMainEvent):void=>{
+        ipcMain.removeListener("float-ready",onReady);
+        resolve()
+      }
+      ipcMain.on("float-ready",onReady);
+    })
+  }
+  floatWin.webContents.send("float-question",text,"ocr")
+}

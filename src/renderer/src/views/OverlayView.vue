@@ -2,33 +2,59 @@
 <!-- 展示界面就是selectionMask -->
 <template>
   <!-- @select会接收到框选完成后的bounds -->
-   <!-- 通过 :key="maskKey" 强制 Vue 重建 SelectionMask。 -->
-  <SelectionMask :key="maskKey" @selected="handleSelected" @cancel="handleCancel" />
+  <!-- 通过 :key="maskKey" 强制 Vue 重建 SelectionMask。 -->
+  <SelectionMask :key="maskKey" @selected="handleSelected" @copy="handleCopy" @save="handleSave" @cancel="handleCancel"
+    @extract="handleExtract" />
 </template>
 
 <script setup lang="ts">
-import {ref,onMounted,onUnmounted} from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import SelectionMask from "@renderer/components/SelectionMask.vue";
-
+type Rect = { x: number, y: number, w: number, h: number };
 const maskKey = ref(0);
 let disposeDisplayChanged: (() => void) | null = null;
-
 /** 框选完成 → IPC 发给主进程截图 + OCR */
-async function handleSelected(bounds: {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}): Promise<void> {
+async function handleSelected(bounds: Rect): Promise<void> {
   try {
-    //此处接收用户框选完的坐标等
-    // 传入框选范围--进行截图
-    await window.overlayApi.confirmSelection(bounds);
+    // 避免直接传入proxy对象
+    const plainBounds = {
+      x: bounds.x,
+      y: bounds.y,
+      w: bounds.w,
+      h: bounds.h
+    }
+    await window.overlayApi.confirmSelection(plainBounds);
   } catch (err) {
     console.error("截图失败", err);
   }
 }
-
+//复制
+async function handleCopy(bounds: Rect): Promise<void> {
+  console.log("复制图片")
+  const plainBounds = {
+    x: bounds.x,
+    y: bounds.y,
+    w: bounds.w,
+    h: bounds.h
+  }
+  await window.overlayApi.copySelection(plainBounds)
+  return
+}
+//
+function handleSave(bounds: Rect): void {
+  console.log("保存图片，下一步接 IPC：", bounds);
+}
+//
+async function handleExtract(bounds: Rect): Promise<void> {
+  const plainBounds = {
+    x: bounds.x,
+    y: bounds.y,
+    w: bounds.w,
+    h: bounds.h
+  }
+  await window.overlayApi.extractSelection(plainBounds)
+  return
+}
 /** Esc 或选区过小 → 取消 */
 function handleCancel(): void {
   window.overlayApi.cancelSelection();

@@ -1,6 +1,6 @@
 /**
  * 全局快捷键管理
- * Alt+Shift+Q — 唤起全屏框选蒙层
+ * F2          — 唤起全屏框选蒙层
  * Escape      — 取消框选 / 关闭蒙层
  */
 import { globalShortcut } from "electron";
@@ -11,7 +11,7 @@ import {
 } from "../windows/overlayWindow";
 
 export function regShortcuts(): void {
-  globalShortcut.register("Alt+Shift+Q", () => {
+  globalShortcut.register("F2", () => {
     const win = getOverlayWindow();
     if (win && !win.isDestroyed()) closeOverlayWindow();
     createOverlayWindow();

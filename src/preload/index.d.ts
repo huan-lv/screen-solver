@@ -12,12 +12,13 @@ declare global {
       }) => Promise<Buffer>;
     };
     overlayApi: {
+      //渲染传入选区 主进程得到进行截图
       confirmSelection: (bounds: {
         x: number;
         y: number;
         w: number;
         h: number;
-      }) => Promise<Buffer>;
+      }) => Promise<void>;
       cancelSelection: () => Promise<void>;
       closeOverlay: () => void;
       onDisplayChanged: (
@@ -27,13 +28,26 @@ declare global {
           scaleFactor: number;
         }) => void,
       ) => () => void;
+      //复制
+      copySelection: (bounds: {
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+      }) => Promise<void>
+      extractSelection: (bounds: {
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+      }) => Promise<string>
     };
     aiApi: {
       AIsolve: (text: string) => void;
       onToken: (cb: (token: string) => void) => () => void;
       onDone: (cb: () => void) => () => () => void;
       onError: (cb: (msg: string) => void) => () => void;
-      onFloatQuestion: (cb: (text: string, mode?: string) => void) => () => void;
+      onFloatQuestion: (cb: (text: string, mode?: string, imageDataUrl?: string) => void) => () => void;
       floatReady: () => void;
       stopStream: () => void;
     };
