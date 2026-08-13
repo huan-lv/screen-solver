@@ -68,6 +68,10 @@ const historyApi = {
     return () => ipcRenderer.removeListener('history-update', handler);
   }
 };
+//
+const clipboardApi = {
+  writeText: (text: string) => ipcRenderer.invoke("clipboard-write-text", text),
+};
 //设置
 const settingsApi = {
   update: (providerId: string, apiKeys: Record<string, string>) =>
@@ -85,6 +89,7 @@ if (process.contextIsolated) {
     contextBridge.exposeInMainWorld("overlayApi", overlayApi);
     contextBridge.exposeInMainWorld("floatApi", floatApi);
     contextBridge.exposeInMainWorld("historyApi", historyApi);
+    contextBridge.exposeInMainWorld("clipboardApi", clipboardApi);
     contextBridge.exposeInMainWorld("settingsApi", settingsApi);
   } catch (error) {
     console.error(error);

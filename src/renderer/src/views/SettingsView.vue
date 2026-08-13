@@ -106,7 +106,7 @@ function handleChange(): void {
   border-radius: 8px;
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-soft);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(18px);
 }
 
 .setting-group label {
@@ -125,7 +125,7 @@ function handleChange(): void {
   border: 1px solid var(--ui-border-strong);
   border-radius: 7px;
   font-size: 13px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.07);
   color: var(--ui-text);
   outline: none;
   transition:
@@ -136,14 +136,19 @@ function handleChange(): void {
 
 .setting-group select:hover,
 .setting-group input:hover {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(61, 111, 216, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--ui-accent-strong);
 }
 
 .setting-group select:focus,
 .setting-group input:focus {
-  border-color: rgba(61, 111, 216, 0.52);
+  border-color: rgba(214, 222, 234, 0.44);
   box-shadow: var(--ui-focus);
+}
+
+.setting-group select option {
+  background: #111821;
+  color: var(--ui-text);
 }
 
 .desc {
@@ -165,7 +170,7 @@ function handleChange(): void {
   align-items: center;
   gap: 10px;
   color: var(--ui-text-muted);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(18px);
 }
 
 .open-btn input {
@@ -178,19 +183,20 @@ function handleChange(): void {
   min-width: 104px;
   min-height: 34px;
   padding: 7px 18px;
-  border: 1px solid rgba(61, 111, 216, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 7px;
-  background: var(--ui-accent);
-  color: white;
+  background: rgba(255, 255, 255, 0.13);
+  color: var(--ui-text);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 14px rgba(61, 111, 216, 0.16);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
 
 .btn-save:hover {
-  background: var(--ui-accent-hover);
-  box-shadow: 0 8px 18px rgba(61, 111, 216, 0.22);
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
   transform: translateY(-1px);
 }
 

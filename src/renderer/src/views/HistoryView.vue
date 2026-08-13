@@ -91,10 +91,11 @@ function handleReSearch(item: HistoryItem): void {
 
 //复制答案
 async function handleCopyAnswer(answerText: string): Promise<void> {
-  if (!answerText.trim()) return;
+  const text = formatAnswer(answerText);
+  if (!text) return;
 
   try {
-    await navigator.clipboard.writeText(answerText);
+    await window.clipboardApi.writeText(text);
     showToast?.("答案已复制", "success");
   } catch {
     showToast?.("复制失败", "error");
@@ -164,7 +165,7 @@ onUnmounted(() => {
   font-size: 14px;
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-soft);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(18px);
 }
 
 .hint {
@@ -173,13 +174,13 @@ onUnmounted(() => {
 }
 
 kbd {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--ui-border-strong);
   border-radius: 4px;
   padding: 1px 5px;
   font-size: 11px;
   color: var(--ui-text-muted);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .list {
@@ -199,7 +200,7 @@ kbd {
   background: var(--ui-surface);
   cursor: pointer;
   box-shadow: var(--ui-shadow-soft);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(18px);
   transition:
     background-color 0.16s ease,
     border-color 0.16s ease,
@@ -209,14 +210,14 @@ kbd {
 
 .item:hover {
   background: var(--ui-surface-strong);
-  border-color: rgba(61, 111, 216, 0.2);
+  border-color: var(--ui-accent-strong);
   box-shadow: var(--ui-shadow);
   transform: translateY(-1px);
 }
 
 .item.expanded {
-  border-color: rgba(61, 111, 216, 0.24);
-  background: rgba(255, 255, 255, 0.88);
+  border-color: var(--ui-accent-strong);
+  background: rgba(23, 31, 43, 0.88);
 }
 
 .item-main {
@@ -245,7 +246,7 @@ kbd {
 .item-provider {
   max-width: 90px;
   padding: 1px 7px;
-  border: 1px solid rgba(61, 111, 216, 0.14);
+  border: 1px solid var(--ui-accent-strong);
   border-radius: 999px;
   color: var(--ui-accent);
   background: var(--ui-accent-soft);
@@ -280,7 +281,7 @@ kbd {
 .item-enter:hover {
   color: var(--ui-accent);
   background: var(--ui-accent-soft);
-  border-color: rgba(61, 111, 216, 0.14);
+  border-color: var(--ui-accent-strong);
 }
 
 .item-enter:active,
@@ -291,8 +292,8 @@ kbd {
 
 .item-delete:hover {
   color: var(--ui-danger);
-  background: rgba(216, 79, 79, 0.08);
-  border-color: rgba(216, 79, 79, 0.18);
+  background: var(--ui-danger-soft);
+  border-color: rgba(255, 116, 116, 0.26);
 }
 
 .item-q {
@@ -338,7 +339,7 @@ kbd {
   padding: 3px 8px;
   border: 1px solid var(--ui-border);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--ui-text-muted);
   font-size: 11px;
   cursor: pointer;
@@ -346,7 +347,7 @@ kbd {
 
 .answer-copy:hover {
   background: var(--ui-accent-soft);
-  border-color: rgba(61, 111, 216, 0.16);
+  border-color: var(--ui-accent-strong);
   color: var(--ui-accent);
 }
 
@@ -366,7 +367,7 @@ kbd {
 }
 
 .item-a::-webkit-scrollbar-thumb {
-  background: rgba(93, 105, 117, 0.28);
+  background: rgba(201, 210, 224, 0.24);
   border-radius: 999px;
 }
 </style>

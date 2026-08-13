@@ -21,6 +21,7 @@ import {
   Menu,
   nativeImage,
   globalShortcut,
+  clipboard,
 } from "electron";
 const envPath = app.isPackaged
   ? join(process.resourcesPath, ".env")
@@ -60,6 +61,7 @@ function createWindow(): void {
     height: 670,
     show: false,
     autoHideMenuBar: true,
+    backgroundColor: "#0b0f14",
     ...(process.platform === "linux" ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
@@ -115,6 +117,9 @@ if (!gotTheLock) {
     regHistory(); // 历史记录 CRUD
     regFloat(); //float
     regSetting(); //设置
+    ipcMain.handle("clipboard-write-text", (_event, text: string) => {
+      clipboard.writeText(text);
+    });
     createWindow();
     const savedAutoLaunch =getSavedAutoLaunch();
     if (savedAutoLaunch) enableAutoLaunch();

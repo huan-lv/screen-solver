@@ -27,6 +27,8 @@ export function createFloatWindow(display?): BrowserWindow {
     x: workArea.x + workArea.width - 480,
     y: workArea.y + 80,
     frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: true, // 不固定窗口大小，内容自适应

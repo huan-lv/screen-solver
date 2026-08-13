@@ -27,22 +27,29 @@ provide("showToast", showToast);
 <style>
 /* 全局重置 */
 :root {
-  --ui-bg: #f5f6f8;
-  --ui-bg-soft: rgba(255, 255, 255, 0.7);
-  --ui-surface: rgba(255, 255, 255, 0.76);
-  --ui-surface-strong: rgba(255, 255, 255, 0.94);
-  --ui-border: rgba(17, 24, 39, 0.09);
-  --ui-border-strong: rgba(17, 24, 39, 0.16);
-  --ui-text: #1f2329;
-  --ui-text-muted: #5f6875;
-  --ui-text-faint: #9aa2ad;
-  --ui-accent: #3d6fd8;
-  --ui-accent-hover: #315fbd;
-  --ui-accent-soft: rgba(61, 111, 216, 0.09);
-  --ui-danger: #d95050;
-  --ui-shadow: 0 8px 22px rgba(17, 24, 39, 0.07);
-  --ui-shadow-soft: 0 3px 12px rgba(17, 24, 39, 0.05);
-  --ui-focus: 0 0 0 3px rgba(61, 111, 216, 0.14);
+  color-scheme: dark;
+  --ui-window-radius: 12px;
+  --ui-bg: #0b0f14;
+  --ui-bg-soft: rgba(14, 19, 26, 0.76);
+  --ui-surface: rgba(18, 24, 33, 0.7);
+  --ui-surface-strong: rgba(25, 33, 44, 0.86);
+  --ui-surface-muted: rgba(255, 255, 255, 0.055);
+  --ui-border: rgba(255, 255, 255, 0.1);
+  --ui-border-strong: rgba(255, 255, 255, 0.17);
+  --ui-text: rgba(246, 248, 251, 0.94);
+  --ui-text-muted: rgba(213, 220, 230, 0.68);
+  --ui-text-faint: rgba(188, 198, 211, 0.46);
+  --ui-accent: #b9c4d6;
+  --ui-accent-hover: #d5dde9;
+  --ui-accent-soft: rgba(185, 196, 214, 0.11);
+  --ui-accent-strong: rgba(185, 196, 214, 0.22);
+  --ui-success: #52d6a3;
+  --ui-success-soft: rgba(82, 214, 163, 0.14);
+  --ui-danger: #ff7474;
+  --ui-danger-soft: rgba(255, 116, 116, 0.13);
+  --ui-shadow: 0 18px 46px rgba(0, 0, 0, 0.34);
+  --ui-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.22);
+  --ui-focus: 0 0 0 3px rgba(185, 196, 214, 0.2);
 }
 
 * {
@@ -52,10 +59,23 @@ provide("showToast", showToast);
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+  min-height: 100vh;
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   -webkit-font-smoothing: antialiased;
   color: var(--ui-text);
-  background: var(--ui-bg);
+  background: transparent;
+}
+
+html,
+body,
+#app {
+  background: transparent;
+}
+
+html,
+body,
+#app {
+  overflow: hidden;
 }
 
 button,
@@ -75,6 +95,10 @@ button {
     opacity 0.16s ease;
 }
 
+button {
+  font-family: inherit;
+}
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -90,15 +114,15 @@ a:focus-visible {
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 ::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(93, 105, 117, 0.28);
+  background: rgba(201, 210, 224, 0.24);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(93, 105, 117, 0.44);
+  background: rgba(201, 210, 224, 0.36);
 }
 </style>

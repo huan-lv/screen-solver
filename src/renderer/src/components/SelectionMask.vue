@@ -171,9 +171,9 @@ function drawHandles(crt: Rect): void {
   ctx.save();
 
   for (const point of Object.values(handles)) {
-    ctx.fillStyle = "#fff";
-    ctx.strokeStyle = "#6ea0ff";
-    ctx.lineWidth = 1;
+    ctx.fillStyle = "rgba(245, 248, 252, 0.98)";
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
+    ctx.lineWidth = 1.5;
 
     ctx.fillRect(
       point.x - half, point.y - half, HANDLE_SIZE, HANDLE_SIZE
@@ -532,15 +532,17 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   width: auto;
   min-width: 0;
-  padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 7px;
-  background: rgba(18, 20, 24, 0.68);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(12px);
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(10, 14, 20, 0.72);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
 }
 
 .selection-toolbar button {
@@ -548,9 +550,9 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
   height: 32px;
   min-width: 32px;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: 6px;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.045);
   color: rgba(255, 255, 255, 0.82);
   display: inline-flex;
   align-items: center;
@@ -565,8 +567,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
 }
 
 .selection-toolbar button:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
   color: #fff;
   transform: translateY(-1px);
 }
@@ -575,14 +577,4 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
   transform: translateY(0);
   background: rgba(255, 255, 255, 0.16);
 }
-
-/* .selection-toolbar button:first-child {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
-
-.selection-toolbar button:first-child:hover {
-  background: rgba(255, 255, 255, 0.28);
-} */
 </style>

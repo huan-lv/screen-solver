@@ -74,5 +74,8 @@ declare global {
       delete: (id: number) => Promise<void>;
       update: (cb: () => void) => () => void;
     };
+    clipboardApi: {
+      writeText: (text: string) => Promise<void>;
+    };
   }
 }
