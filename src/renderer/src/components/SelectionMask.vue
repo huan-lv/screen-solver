@@ -401,7 +401,7 @@ function onMouseMove(e: MouseEvent): void {
   drawMask();
 }
 //完成框选 创建选区
-function onMouseUp(): void {
+function onMouseUp(e:MouseEvent): void {
   if (mode === "idle") return;
   if (mode === "drawing") {
     const crt = rect.value;
@@ -423,6 +423,7 @@ function onMouseUp(): void {
     });
     toolbarVisible.value = true;
     drawMask();
+    updateCursor(e.clientX,e.clientY)
     return;
   }
   mode = rect.value ? "selected" : "idle";

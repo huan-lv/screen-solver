@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+import { contextBridge, ipcRenderer } from "electron";
 //
 //
 const overlayApi = {
@@ -9,28 +9,12 @@ const overlayApi = {
   cancelSelection: () => ipcRenderer.invoke("cancel-selection"),
   // 关闭 overlay 窗口（渲染进程触发，比如按了 Esc）
   closeOverlay: () => ipcRenderer.send("overlay-close"),
-  //overlay-display-changed,主进程通知切换屏幕 渲染进程接收
-  onDisplayChanged: (cb: (display: { id: number; bounds: { x: number; y: number; width: number; height: number }; scaleFactor: number }) => void): (() => void) => {
-    const handler = (
-      _e: IpcRendererEvent,
-      display: {
-        id: number;
-        bounds: { x: number; y: number; width: number; height: number };
-        scaleFactor: number;
-      },
-    ): void => cb(display);
-
-    ipcRenderer.on("overlay-display-changed", handler);
-
-    return () => ipcRenderer.removeListener("overlay-display-changed", handler);
-  },
   //复制图片
   copySelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('copy-selection', bounds),
   // 保存图片
   saveSelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('save-selection', bounds),
   //提字
-  extractSelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('extract-selection', bounds)
-
+  extractSelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('extract-selection', bounds),
 };
 const aiApi = {
   //发送ocr文字给ai 渲染---主

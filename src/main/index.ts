@@ -88,7 +88,6 @@ const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.exit(0);
 } else {
-  console.log('实例创建')
   // ==== 启动 ====
   app.whenReady().then(async () => {
     //F12打开开发者模式

@@ -12,13 +12,6 @@ declare global {
       }) => Promise<void>;
       cancelSelection: () => Promise<void>;
       closeOverlay: () => void;
-      onDisplayChanged: (
-        cb: (display: {
-          id: number;
-          bounds: { x: number; y: number; width: number; height: number };
-          scaleFactor: number;
-        }) => void,
-      ) => () => void;
       //复制图片
       copySelection: (bounds: {
         x: number;
@@ -40,6 +33,7 @@ declare global {
         w: number;
         h: number;
       }) => Promise<void>
+      lockSelection: () => Promise<void>;
     };
     aiApi: {
       AIsolve: (text: string) => void;
