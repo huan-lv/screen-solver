@@ -12,11 +12,21 @@
     <canvas ref="canvasRef" class="selection-canvas" @mousedown="onMouseDown" @mousemove="onMouseMove"
       @mouseup="onMouseUp" />
     <div v-if="toolbarVisible && rect" class="selection-toolbar" :style="toolbarStyle" @mousedown.stop @click.stop>
-      <button @click="handleConfirm">搜题</button>
-      <button @click="handleCopy">复制图片</button>
-      <button @click="handleSave">保存图片</button>
-      <button @click="handleCancel">取消</button>
-      <button @click="handleOcr">提取</button>
+      <button title="搜题" @click="handleConfirm">
+        <Search :size="16" />
+      </button>
+      <button title="提取文字" @click="handleOcr">
+        <FileText :size="16" />
+      </button>
+      <button title="复制图片" @click="handleCopy">
+        <Copy :size="16" />
+      </button>
+      <button title="保存图片" @click="handleSave">
+        <Save :size="16" />
+      </button>
+      <button title="取消" @click="handleCancel">
+        <X :size="16" />
+      </button>
     </div>
   </div>
 
@@ -24,6 +34,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from "vue";
+import { Search, FileText, Copy, Save, X } from "lucide-vue-next";
 // 未开始|创建选区|选区完成|选区整体移动|拖动边缘选区调整
 type Mode = "idle" | "drawing" | "selected" | "moving" | "resizing";
 // 调整方向
@@ -55,16 +66,18 @@ let startRect: Rect | null = null;
 //
 // 画出来的小方块大小
 const HANDLE_SIZE = 8;
-// 鼠标命中范围
+// 鼠标命中角落的范围
 const HANDLE_HIT_SIZE = 12;
+// 命中边的范围
+const EDGE_HIT_SIZE = 8;
 //工具条
 const toolbarStyle = computed(() => {
   if (!rect.value) return {};
-  const width = 338;
+  const width = 184;
   const height = 36;
   const gap = 8;
 
-  let left = rect.value.x + rect.value.w / 2 - width / 2;
+  let left = rect.value.x + rect.value.w - width;
   let top = rect.value.y + rect.value.h + gap;
 
   left = Math.min(Math.max(left, 8), window.innerWidth - width - 8);
@@ -133,24 +146,7 @@ function drawMask(): void {
   ctx.lineWidth = 2;
   ctx.strokeRect(current.x, current.y, current.w, current.h);
 
-  // 第 4 层：十字辅助线
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.58)";
-  ctx.lineWidth = 1;
-  ctx.setLineDash([6, 4]);
-
-  ctx.beginPath();
-  ctx.moveTo(current.x, current.y + current.h / 2);
-  ctx.lineTo(current.x + current.w, current.y + current.h / 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(current.x + current.w / 2, current.y);
-  ctx.lineTo(current.x + current.w / 2, current.y + current.h);
-  ctx.stroke();
-
-  ctx.setLineDash([]);
-
-  // 第 5 层：尺寸标签
+  // 第 4层：尺寸标签
   const label = `${Math.round(current.w)} × ${Math.round(current.h)}`;
   ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillStyle = "#fff";
@@ -161,11 +157,11 @@ function drawMask(): void {
 
   ctx.fillText(label, current.x + current.w / 2, labelY);
 
-  // 第 6 层：八个拖拽控制点
+  // 第 5 层：八个拖拽控制点
   // 边界上的8个调整大小的点
   drawHandles(current);
 }
-//drawHandles
+//drawHandles 绘制8个控制点的位置
 function drawHandles(crt: Rect): void {
   if (!ctx) return;
   const handles = getHandles(crt);
@@ -226,20 +222,52 @@ function getHandles(rect: Rect): Record<Handle, { x: number, y: number }> {
     e: { x: r, y: centerY }
   }
 }
-//判断鼠标是否在这个八个点附近
+//首先判断鼠标是否在4个边角附近
 function hitHandle(x: number, y: number, rect: Rect): Handle | null {
-  //得到8个点
+  // 后续根据返回的对应getHandles的值进行鼠标样式的更新
   const handles = getHandles(rect);
-  //逐个遍历每个点 击中就返回对应控制点名称
-  // Object.entries(handles)对象转数组 这里的handles对应8个点 转数组就是一个二维数组
-  // as [Handle, { x: number; y: number }][] ts类型断言 约束类型
-  for (const [handle, point] of Object.entries(handles) as [Handle, { x: number; y: number }][]) {
-    //确定当前点击中的范围
-    const half = HANDLE_HIT_SIZE / 2;
-    //判断
-    const hit = x >= point.x - half && x <= point.x + half && y >= point.y - half && y <= point.y + half;
-    //
-    if (hit) return handle
+  // 先判断是否在四个角落
+  const corener: Handle[] = ["nw", "ne", "sw", "se"];
+  // 规定范围
+  const cornerHalf = HANDLE_HIT_SIZE / 2;
+
+  for (const handle of corener) {
+    const point = handles[handle];
+    // 判断鼠标是不是在四个角的周围
+    const hit =
+      x >= point.x - cornerHalf &&
+      x <= point.x + cornerHalf &&
+      y >= point.y - cornerHalf &&
+      y <= point.y + cornerHalf;
+    //在就返回对应的handle("nw"...)
+    if (hit) return handle;
+  }
+  // 判断边
+  const edgeHalf = EDGE_HIT_SIZE / 2;
+  // 当前选区四个位置
+  const l = rect.x;
+  const r = rect.x + rect.w;
+  const t = rect.y;
+  const b = rect.y + rect.h;
+
+  // 判断当前鼠标是否在横轴x区域内
+  const inX = x >= l && x <= r;
+  // 竖轴y
+  const inY = y >= t && y <= b;
+  // 进一步判断
+  // 当满足inX时判断y轴
+  // 反之同理
+  if (inX && Math.abs(y - t) <= edgeHalf) {
+    return "n";
+  }
+  if (inX && Math.abs(y - b) <= edgeHalf) {
+    return "s";
+  }
+  if (inY && Math.abs(x - l) <= edgeHalf) {
+    return "w";
+  }
+  if (inY && Math.abs(x - r) <= edgeHalf) {
+    return "e";
   }
   return null;
 }
@@ -269,6 +297,7 @@ function updateCursor(x: number, y: number): void {
     canvas.style.cursor = "crosshair";
     return;
   }
+  // 传入此时鼠标的位置x y
   const handle = hitHandle(x, y, rect.value);
   if (handle) {
     canvas.style.cursor = getCursorIcon(handle);
@@ -378,13 +407,14 @@ function onMouseDown(e: MouseEvent): void {
 }
 //移动--记录现在坐标
 function onMouseMove(e: MouseEvent): void {
+  // 当前鼠标坐标
   const point = getPoint(e);
   // 若鼠标正常移动或选区已经结束
   if (mode === "idle" || mode === "selected") {
     updateCursor(point.x, point.y);
     return;
   }
-  //确认选区
+  //确认选区-这是此时鼠标对应的选区位置
   const dx = point.x - startMouse.x;
   const dy = point.y - startMouse.y;
 
@@ -401,7 +431,7 @@ function onMouseMove(e: MouseEvent): void {
   drawMask();
 }
 //完成框选 创建选区
-function onMouseUp(e:MouseEvent): void {
+function onMouseUp(e: MouseEvent): void {
   if (mode === "idle") return;
   if (mode === "drawing") {
     const crt = rect.value;
@@ -423,7 +453,7 @@ function onMouseUp(e:MouseEvent): void {
     });
     toolbarVisible.value = true;
     drawMask();
-    updateCursor(e.clientX,e.clientY)
+    updateCursor(e.clientX, e.clientY)
     return;
   }
   mode = rect.value ? "selected" : "idle";
@@ -503,27 +533,35 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
   display: flex;
   align-items: center;
   gap: 4px;
-  min-width: 338px;
+  width: auto;
+  min-width: 0;
   padding: 4px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 7px;
-  background: rgba(18, 20, 24, 0.6);
+  background: rgba(18, 20, 24, 0.68);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   backdrop-filter: blur(12px);
 }
 
 .selection-toolbar button {
-  min-width: 52px;
-  height: 27px;
-  padding: 0 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 12px;
-  font-weight: 600;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  white-space: nowrap;
+}
+
+.selection-toolbar button svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
 }
 
 .selection-toolbar button:hover {
@@ -538,7 +576,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
   background: rgba(255, 255, 255, 0.16);
 }
 
-.selection-toolbar button:first-child {
+/* .selection-toolbar button:first-child {
   border-color: rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
@@ -546,5 +584,5 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
 
 .selection-toolbar button:first-child:hover {
   background: rgba(255, 255, 255, 0.28);
-}
+} */
 </style>
