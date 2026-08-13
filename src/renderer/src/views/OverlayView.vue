@@ -3,8 +3,7 @@
 <template>
   <!-- @select会接收到框选完成后的bounds -->
   <!-- 通过 :key="maskKey" 强制 Vue 重建 SelectionMask。 -->
-  <SelectionMask :key="maskKey" @selected="handleSelected" @copy="handleCopy" @save="handleSave" @cancel="handleCancel"
-    @extract="handleExtract" />
+  <SelectionMask :key="maskKey" @selected="handleSelected" @copy="handleCopy" @save="handleSave" @cancel="handleCancel" @extract="handleExtract" @lock="handleLock"/>
 </template>
 
 <script setup lang="ts">
@@ -28,7 +27,7 @@ async function handleSelected(bounds: Rect): Promise<void> {
     console.error("截图失败", err);
   }
 }
-//复制
+//复制图片
 async function handleCopy(bounds: Rect): Promise<void> {
   console.log("复制图片")
   const plainBounds = {
@@ -40,11 +39,18 @@ async function handleCopy(bounds: Rect): Promise<void> {
   await window.overlayApi.copySelection(plainBounds)
   return
 }
-//
+//保存图片
 function handleSave(bounds: Rect): void {
   console.log("保存图片，下一步接 IPC：", bounds);
+  const plainBounds = {
+    x: bounds.x,
+    y: bounds.y,
+    w: bounds.w,
+    h: bounds.h
+  }
+  window.overlayApi.saveSelection(plainBounds);
 }
-//
+//提字
 async function handleExtract(bounds: Rect): Promise<void> {
   const plainBounds = {
     x: bounds.x,
@@ -59,7 +65,10 @@ async function handleExtract(bounds: Rect): Promise<void> {
 function handleCancel(): void {
   window.overlayApi.cancelSelection();
 }
+//锁定选区
+function handleLock(bounds:Rect):void {
 
+}
 onMounted(() => {
   disposeDisplayChanged = window.overlayApi.onDisplayChanged(() => {
     maskKey.value += 1;

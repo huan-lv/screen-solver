@@ -1,17 +1,12 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 //
-const captureApi = {
-  captureFullScreen: () => ipcRenderer.invoke("capture-fullscreen"),
-  captureRegion: (bounds: { x: number; y: number; w: number; h: number }) =>
-    ipcRenderer.invoke("capture-region", bounds),
-};
 //
 const overlayApi = {
   // 框选确认 → 返回截图的 Buffer
   confirmSelection: (bounds: { x: number; y: number; w: number; h: number }) =>
-    ipcRenderer.invoke("capture-confirm-selection", bounds),
+    ipcRenderer.invoke("confirm-selection", bounds),
   // 取消框选
-  cancelSelection: () => ipcRenderer.invoke("capture-cancel-selection"),
+  cancelSelection: () => ipcRenderer.invoke("cancel-selection"),
   // 关闭 overlay 窗口（渲染进程触发，比如按了 Esc）
   closeOverlay: () => ipcRenderer.send("overlay-close"),
   //overlay-display-changed,主进程通知切换屏幕 渲染进程接收
@@ -29,8 +24,13 @@ const overlayApi = {
 
     return () => ipcRenderer.removeListener("overlay-display-changed", handler);
   },
+  //复制图片
   copySelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('copy-selection', bounds),
+  // 保存图片
+  saveSelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('save-selection', bounds),
+  //提字
   extractSelection: (bounds: { x: number, y: number, w: number, h: number }) => ipcRenderer.invoke('extract-selection', bounds)
+
 };
 const aiApi = {
   //发送ocr文字给ai 渲染---主
@@ -98,7 +98,6 @@ const settingsApi = {
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld("aiApi", aiApi);
-    contextBridge.exposeInMainWorld("captureApi", captureApi);
     contextBridge.exposeInMainWorld("overlayApi", overlayApi);
     contextBridge.exposeInMainWorld("floatApi", floatApi);
     contextBridge.exposeInMainWorld("historyApi", historyApi);

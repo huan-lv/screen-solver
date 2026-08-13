@@ -2,15 +2,6 @@ import { ElectronAPI } from "@electron-toolkit/preload";
 declare global {
   interface Window {
     electron: ElectronAPI;
-    captureApi: {
-      captureFullScreen: () => Promise<Buffer>;
-      captureRegion: (bounds: {
-        x: number;
-        y: number;
-        w: number;
-        h: number;
-      }) => Promise<Buffer>;
-    };
     overlayApi: {
       //渲染传入选区 主进程得到进行截图
       confirmSelection: (bounds: {
@@ -28,19 +19,27 @@ declare global {
           scaleFactor: number;
         }) => void,
       ) => () => void;
-      //复制
+      //复制图片
       copySelection: (bounds: {
         x: number;
         y: number;
         w: number;
         h: number;
       }) => Promise<void>
+      //保存图片
+      saveSelection: (bounds: {
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+      }) => Promise<void>
+      //提字
       extractSelection: (bounds: {
         x: number;
         y: number;
         w: number;
         h: number;
-      }) => Promise<string>
+      }) => Promise<void>
     };
     aiApi: {
       AIsolve: (text: string) => void;

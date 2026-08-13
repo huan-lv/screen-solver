@@ -1,4 +1,6 @@
-import { ipcMain, desktopCapturer, screen, clipboard } from "electron";
+import { ipcMain, desktopCapturer, screen, clipboard, dialog } from "electron";
+// 把PNG Buffer 写入本地文件 dialog 弹出保存窗口
+import { writeFile } from "node:fs/promises";
 import { closeOverlayWindow, getOverlayDisplay } from "../windows/overlayWindow";
 import { recognize } from "../services/ocr/ocrRouter";
 import { showQuestionForEdit, showExtract } from "./float";
@@ -58,36 +60,9 @@ async function cropByBounds(bounds: {
   return { cropped, display };
 }
 export function regCapture(): void {
-  // ===== 全屏截图 =====
-  ipcMain.handle("capture-fullscreen", async () => {
-    const { width, height } = screen.getPrimaryDisplay().size;
-    const sources = await desktopCapturer.getSources({
-      types: ["screen"],
-      thumbnailSize: { width, height },
-    });
-    return sources[0].thumbnail.toPNG();
-  });
-
-  // ===== 区域截图（框选预览用，不关闭蒙层） =====
-  ipcMain.handle("capture-region", async (_event, bounds: { x: number; y: number; w: number; h: number }) => {
-    const { width, height } = screen.getPrimaryDisplay().size;
-    const sources = await desktopCapturer.getSources({
-      types: ["screen"],
-      thumbnailSize: { width, height },
-    });
-    const cropped = sources[0].thumbnail.crop({
-      x: bounds.x,
-      y: bounds.y,
-      width: bounds.w,
-      height: bounds.h,
-    });
-    return cropped.toPNG();
-  },
-  );
-
   // ===== 框选确认 → 截图 + OCR + 通知主窗口 =====
   ipcMain.handle(
-    "capture-confirm-selection",
+    "confirm-selection",
     async (_event, bounds: { x: number; y: number; w: number; h: number }) => {
       const { cropped, display } = await cropByBounds(bounds)
       // → OCR 识别文字
@@ -108,7 +83,7 @@ export function regCapture(): void {
   );
 
   // ===== 框选取消 =====
-  ipcMain.handle("capture-cancel-selection", () => {
+  ipcMain.handle("cancel-selection", () => {
     closeOverlayWindow();
   });
   //渲染传参 主进程根据参数进行截图 返回截图给渲染
@@ -129,5 +104,24 @@ export function regCapture(): void {
     });
     console.log(result.text);
     await showExtract(result.text, display);
+  })
+  //保存图片
+  ipcMain.handle('save-selection', async (_e, bounds: { x: number, y: number, w: number, h: number }) => {
+    const { cropped } = await cropByBounds(bounds);
+    const result = await dialog.showSaveDialog({
+      title: "保存截图",
+      defaultPath: `screen-solver-${Date.now()}.png`,
+      filters: [
+        {
+          name: "PNG 图片",
+          extensions: ["png"]
+        }
+      ]
+    });
+    if (result.canceled || !result.filePath) {
+      return;
+    }
+
+    await writeFile(result.filePath, cropped.toPNG());
   })
 }

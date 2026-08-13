@@ -41,6 +41,7 @@ const emit = defineEmits<{
   //取消
   cancel: [];
   extract: [Rect];
+  lock: [Rect];
 }>();
 
 // 状态机
@@ -277,7 +278,7 @@ function updateCursor(x: number, y: number): void {
     canvas.style.cursor = "move";
     return;
   }
-  canvas.style.cursor = "crosshair"
+  canvas.style.cursor = "default"
 }
 // ==================
 // 限制选区不超出容器
@@ -340,7 +341,7 @@ function resizeRect(rect: Rect, handle: Handle, dx: number, dy: number): Rect {
 // 没有选区 -> drawing
 function onMouseDown(e: MouseEvent): void {
   toolbarVisible.value = false;
-  // 当前鼠标坐标
+  //当前鼠标坐标
   const point = getPoint(e);
   startMouse = point;
   startRect = rect.value ? { ...rect.value } : null;
@@ -350,17 +351,27 @@ function onMouseDown(e: MouseEvent): void {
     const handle = hitHandle(point.x, point.y, rect.value);
     //如果在resize边缘
     if (handle) {
+      toolbarVisible.value = false;
       mode = "resizing";
       activeHandle = handle;
       return;
     }
     // 在选区内
     if (pointInRect(point.x, point.y, rect.value)) {
+      toolbarVisible.value = false;
       mode = "moving";
+      activeHandle = null;
       return;
     }
+    //有选区且在选区外点击
+    mode = "selected";
+    activeHandle = null;
+    toolbarVisible.value = true;
+    drawMask();
+    return
   }
-  //不存在则正常绘制
+  // //不存在则正常绘制
+  toolbarVisible.value = false;
   mode = "drawing";
   activeHandle = null;
   rect.value = { x: point.x, y: point.y, w: 0, h: 0 };
@@ -404,6 +415,12 @@ function onMouseUp(): void {
     }
     mode = "selected";
     activeHandle = null;
+    emit("lock", {
+      x: crt.x,
+      y: crt.y,
+      w: crt.w,
+      h: crt.h,
+    });
     toolbarVisible.value = true;
     drawMask();
     return;

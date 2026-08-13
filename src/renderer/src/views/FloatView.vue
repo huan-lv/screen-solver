@@ -21,6 +21,7 @@
       </button>
       <p class="edit-hint">编辑后点"确认搜题"或按 Ctrl+Enter</p>
     </div>
+    <!-- 提字模式：仅ocr然后展示 -->
     <div v-else-if="mode === 'ocr'" class="ocr-area">
       <div class="ocr-header">
         <span>提取文字</span>

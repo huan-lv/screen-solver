@@ -129,7 +129,7 @@ export async function showQuestionForEdit(text: string, display, imageDataUrl?: 
     });
   }
   //由于await promise 所以只有当收到float-ready才会执行后续代码
-  
+
   floatWin.webContents.send("float-question", text, "edit", imageDataUrl);
 }
 //提取文字成功 直接展示文字界面
@@ -137,14 +137,16 @@ export async function showExtract(text: string, display): Promise<void> {
   closeFloatWindow();
   await new Promise((r) => setTimeout(r, 100));
   const floatWin = createFloatWindow(display);
-  if(floatWin.webContents.isLoading()){
-    await new Promise<void>((resolve)=>{
-      const onReady=(event:Electron.IpcMainEvent):void=>{
-        ipcMain.removeListener("float-ready",onReady);
-        resolve()
+  if (floatWin.webContents.isLoading()) {
+    await new Promise<void>((resolve) => {
+      const onReady = (event: Electron.IpcMainEvent): void => {
+        if (event.sender === floatWin.webContents) {
+          ipcMain.removeListener("float-ready", onReady);
+          resolve()
+        }
       }
-      ipcMain.on("float-ready",onReady);
+      ipcMain.on("float-ready", onReady);
     })
   }
-  floatWin.webContents.send("float-question",text,"ocr")
+  floatWin.webContents.send("float-question", text, "ocr")
 }
