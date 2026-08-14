@@ -142,7 +142,7 @@ function drawMask(): void {
   ctx.restore();
 
   // 第 3 层：选区边框
-  ctx.strokeStyle = "#6ea0ff";
+  ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 2;
   ctx.strokeRect(current.x, current.y, current.w, current.h);
 
@@ -171,7 +171,7 @@ function drawHandles(crt: Rect): void {
   ctx.save();
 
   for (const point of Object.values(handles)) {
-    ctx.fillStyle = "rgba(245, 248, 252, 0.98)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.98)";
     ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
     ctx.lineWidth = 1.5;
 
@@ -532,28 +532,26 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   width: auto;
   min-width: 0;
-  padding: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  background: rgba(10, 14, 20, 0.72);
+  padding: 4px;
+  border: 1px solid rgba(231, 235, 237, 0.96);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.96);
   box-shadow:
-    0 12px 34px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(16px);
+    0 8px 20px rgba(19, 32, 43, 0.12);
 }
 
 .selection-toolbar button {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.045);
-  color: rgba(255, 255, 255, 0.82);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ui-text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -567,14 +565,14 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
 }
 
 .selection-toolbar button:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  transform: translateY(-1px);
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-strong);
+  color: var(--ui-accent);
+  transform: none;
 }
 
 .selection-toolbar button:active {
   transform: translateY(0);
-  background: rgba(255, 255, 255, 0.16);
+  background: #dff4ea;
 }
 </style>

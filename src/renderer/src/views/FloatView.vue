@@ -219,15 +219,14 @@ onUnmounted(() => {
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid #e7ebed;
   border-radius: var(--ui-window-radius);
   color: var(--ui-text);
-  background: rgba(11, 15, 20, 0.82);
+  background: #ffffff;
   box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-  backdrop-filter: blur(14px);
+    0 12px 32px rgba(19, 32, 43, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  font-family: var(--ui-font-body);
 }
 
 .title-bar {
@@ -235,17 +234,18 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 34px;
-  padding: 6px 8px 6px 11px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.055);
+  min-height: 40px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: #ffffff;
   flex-shrink: 0;
 }
 
 .title {
   color: var(--ui-text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
 .title-actions {
@@ -258,13 +258,13 @@ onUnmounted(() => {
 .btn-close {
   display: grid;
   place-items: center;
-  width: 26px;
+  width: 28px;
   height: 24px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 5px;
   background: transparent;
-  color: rgba(226, 232, 240, 0.78);
+  color: var(--ui-text-muted);
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
@@ -272,14 +272,14 @@ onUnmounted(() => {
 
 .btn-continue:hover {
   color: var(--ui-accent);
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-strong);
 }
 
 .btn-close:hover {
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  border-color: rgba(255, 116, 116, 0.26);
+  border-color: #f0cbcb;
 }
 
 .btn-continue:active,
@@ -298,30 +298,29 @@ onUnmounted(() => {
   flex: 1;
   min-height: 0;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 10px;
+  padding: 16px;
 }
 
 .edit-label,
 .ocr-header span {
   color: var(--ui-text-muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
 }
 
 .edit-input,
 .source-input,
 .ocr-textarea {
   width: 100%;
-  border: 1px solid rgba(226, 232, 240, 0.26);
-  border-radius: 8px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 6px;
   outline: none;
   resize: none;
   color: var(--ui-text);
-  background: rgba(20, 26, 34, 0.78);
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.24),
-    0 0 0 1px rgba(0, 0, 0, 0.16);
+  background: #ffffff;
+  box-shadow: none;
   font-family: inherit;
   line-height: 1.6;
   transition:
@@ -351,37 +350,35 @@ onUnmounted(() => {
 .edit-input:hover,
 .source-input:hover,
 .ocr-textarea:hover {
-  background: rgba(25, 32, 42, 0.88);
-  border-color: rgba(226, 232, 240, 0.36);
+  background: #ffffff;
+  border-color: #cdd7d3;
 }
 
 .edit-input:focus,
 .source-input:focus,
 .ocr-textarea:focus {
-  border-color: rgba(230, 237, 247, 0.68);
-  box-shadow:
-    0 0 0 2px rgba(230, 237, 247, 0.16),
-    inset 0 1px 2px rgba(0, 0, 0, 0.24);
+  border-color: var(--ui-accent);
+  box-shadow: var(--ui-focus);
 }
 
 .btn-confirm {
-  min-height: 34px;
-  margin-top: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--ui-text);
+  min-height: 36px;
+  margin-top: 0;
+  border: 1px solid var(--ui-accent);
+  border-radius: 6px;
+  background: var(--ui-accent);
+  color: #ffffff;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
 }
 
 .btn-confirm:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.26);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-  transform: translateY(-1px);
+  background: var(--ui-accent-hover);
+  border-color: var(--ui-accent-hover);
+  box-shadow: none;
+  transform: none;
 }
 
 .btn-confirm:disabled {
@@ -399,8 +396,7 @@ onUnmounted(() => {
 .image-panel {
   flex-shrink: 0;
   border-bottom: 1px solid var(--ui-border);
-  background: rgba(255, 255, 255, 0.035);
-  backdrop-filter: blur(12px);
+  background: #fafbfc;
 }
 
 .source-head {
@@ -426,8 +422,8 @@ onUnmounted(() => {
   min-height: 26px;
   padding: 3px 9px;
   border: 1px solid var(--ui-border);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.055);
+  border-radius: 5px;
+  background: transparent;
   color: var(--ui-text-muted);
   font-size: 11px;
   font-weight: 700;
@@ -438,10 +434,10 @@ onUnmounted(() => {
 .source-actions button:hover,
 .actions button:hover:not(:disabled),
 .ocr-actions button:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--ui-text);
-  transform: translateY(-1px);
+  border-color: var(--ui-accent-strong);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+  transform: none;
 }
 
 .source-head button:disabled,
@@ -490,7 +486,7 @@ onUnmounted(() => {
 .answer::-webkit-scrollbar-thumb,
 .source-text::-webkit-scrollbar-thumb,
 .ocr-textarea::-webkit-scrollbar-thumb {
-  background: rgba(201, 210, 224, 0.24);
+  background: #dfe5e8;
   border-radius: 999px;
 }
 
@@ -516,7 +512,7 @@ onUnmounted(() => {
 .actions {
   flex-shrink: 0;
   border-top: 1px solid var(--ui-border);
-  background: rgba(255, 255, 255, 0.035);
+  background: #ffffff;
 }
 
 .image-body {
@@ -538,7 +534,7 @@ onUnmounted(() => {
   object-fit: contain;
   border: 1px solid var(--ui-border);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #f7f9fa;
 }
 
 .image-body.expanded .capture-image {

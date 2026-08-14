@@ -47,7 +47,9 @@ export function createOverlayWindow(): BrowserWindow {
     height,
     fullscreen: false,
     fullscreenable: false,
+    show: false,
     transparent: true,
+    backgroundColor: "#00000000",
     enableLargerThanScreen: true,
     frame: false,
     alwaysOnTop: true,
@@ -60,6 +62,7 @@ export function createOverlayWindow(): BrowserWindow {
     },
   });
   win.setBounds({ x, y, width, height }, false);
+  win.setResizable(false);
   overlayWindow = win;
   //判断生产还是开发 然后加载overlay页面
   if (process.env["ELECTRON_RENDERER_URL"]) {
@@ -69,6 +72,11 @@ export function createOverlayWindow(): BrowserWindow {
       hash: "/overlay",
     });
   }
+  win.once("ready-to-show", () => {
+    if (overlayWindow !== win || win.isDestroyed()) return;
+    win.show();
+    win.focus();
+  });
   win.on("closed", () => {
     if (overlayWindow === win) {
       overlayWindow = null;

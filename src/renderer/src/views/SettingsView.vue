@@ -1,5 +1,8 @@
 <template>
   <div class="settings-view">
+    <div class="view-header">
+      <span class="view-kicker">PREFERENCES</span>
+    </div>
     <h2>设置</h2>
     <p class="current">
       当前模型：<strong>{{
@@ -89,43 +92,62 @@ function handleChange(): void {
 
 <style scoped>
 .settings-view {
-  max-width: 520px;
+  max-width: 680px;
+}
+
+.view-header {
+  margin-bottom: 6px;
+}
+
+.view-kicker {
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
 }
 
 .settings-view h2 {
-  font-size: 17px;
-  font-weight: 700;
-  margin-bottom: 10px;
+  font-family: var(--ui-font-display);
+  font-size: 29px;
+  font-weight: 600;
+  margin-bottom: 12px;
   color: var(--ui-text);
+  letter-spacing: 0.02em;
 }
 
 .setting-group {
-  margin-bottom: 10px;
-  padding: 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-soft);
-  backdrop-filter: blur(18px);
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  column-gap: 24px;
+  margin: 0;
+  padding: 19px 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .setting-group label {
-  display: block;
+  grid-column: 1;
+  grid-row: 1;
   font-size: 13px;
   font-weight: 700;
   color: var(--ui-text);
-  margin-bottom: 6px;
+  margin: 9px 0 0;
 }
 
 .setting-group select,
 .setting-group input {
   width: 100%;
-  height: 34px;
+  grid-column: 2;
+  grid-row: 1;
+  height: 36px;
   padding: 7px 10px;
   border: 1px solid var(--ui-border-strong);
-  border-radius: 7px;
+  border-radius: 6px;
   font-size: 13px;
-  background: rgba(255, 255, 255, 0.07);
+  background: #ffffff;
   color: var(--ui-text);
   outline: none;
   transition:
@@ -136,79 +158,81 @@ function handleChange(): void {
 
 .setting-group select:hover,
 .setting-group input:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
   border-color: var(--ui-accent-strong);
 }
 
 .setting-group select:focus,
 .setting-group input:focus {
-  border-color: rgba(214, 222, 234, 0.44);
+  border-color: var(--ui-accent);
   box-shadow: var(--ui-focus);
 }
 
 .setting-group select option {
-  background: #111821;
+  background: #ffffff;
   color: var(--ui-text);
 }
 
 .desc {
+  grid-column: 2;
   font-size: 11px;
   color: var(--ui-text-faint);
-  margin-top: 5px;
+  margin-top: 6px;
 }
 
 .open-btn {
   font-size: 13px;
-  margin-bottom: 10px;
-  min-height: 34px;
-  padding: 7px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-soft);
+  margin: 0;
+  min-height: 64px;
+  padding: 19px 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   display: flex;
   align-items: center;
   gap: 10px;
   color: var(--ui-text-muted);
-  backdrop-filter: blur(18px);
 }
 
 .open-btn input {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   accent-color: var(--ui-accent);
 }
 
 .btn-save {
-  min-width: 104px;
-  min-height: 34px;
-  padding: 7px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.13);
-  color: var(--ui-text);
+  min-width: 112px;
+  min-height: 36px;
+  margin-top: 22px;
+  padding: 7px 17px;
+  border: 1px solid var(--ui-accent);
+  border-radius: 6px;
+  background: var(--ui-accent);
+  color: #ffffff;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
 }
 
 .btn-save:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.26);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-  transform: translateY(-1px);
+  background: var(--ui-accent-hover);
+  border-color: var(--ui-accent-hover);
+  box-shadow: none;
+  transform: none;
 }
 
 .btn-save:active {
   transform: translateY(0);
-  box-shadow: 0 4px 10px rgba(61, 111, 216, 0.16);
+  box-shadow: none;
 }
 
 .current {
   font-size: 13px;
   color: var(--ui-text-muted);
-  margin-bottom: 10px;
+  margin: 0 0 22px;
 }
 
 .current strong {

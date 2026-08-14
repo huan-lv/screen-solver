@@ -25,6 +25,20 @@ function getErrorMessage(err: unknown): string {
 }
 
 // 
+/**
+ * OCR providers return a text fragment for each detected block. For the
+ * copy-oriented extract flow, those boundaries are not paragraph breaks.
+ * Only whitespace is normalized; all recognized characters, including
+ * punctuation, are kept unchanged.
+ */
+function formatExtractedText(text: string): string {
+  return text
+    .split(/\r\n?|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
 function intersectRect(a: Rect, b: Rect): Rect | null {
   const x1 = Math.max(a.x, b.x);
   const y1 = Math.max(a.y, b.y);
@@ -195,7 +209,7 @@ export function regCapture(): void {
       console.error("[OCR] 全部识别失败:", message);
       return { text: "", error: message };
     });
-    await showExtract(result.text, display);
+    await showExtract(formatExtractedText(result.text), display);
   })
   //保存图片
   ipcMain.handle('save-selection', async (_e, bounds: { x: number, y: number, w: number, h: number }) => {

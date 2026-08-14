@@ -45,33 +45,36 @@ defineExpose({ show });
 <style scoped>
 .toast {
   position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
+  right: 22px;
+  bottom: 22px;
+  left: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--ui-border);
+  border-left: 3px solid var(--ui-text-muted);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
   z-index: 99999;
   pointer-events: none; /* 不阻挡鼠标事件 */
   white-space: nowrap;
   box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(16px);
+    0 8px 20px rgba(19, 32, 43, 0.08);
 }
 .toast--info {
-  background: rgba(18, 24, 33, 0.86);
-  color: #fff;
+  background: #ffffff;
+  color: var(--ui-text);
 }
 .toast--success {
-  background: rgba(39, 126, 99, 0.88);
-  color: #fff;
+  border-color: #dfe3e6;
+  border-left-color: var(--ui-success);
+  background: #ffffff;
+  color: var(--ui-text);
 }
 .toast--error {
-  background: rgba(168, 58, 66, 0.9);
-  color: #fff;
+  border-color: #f1d1d1;
+  border-left-color: var(--ui-danger);
+  background: #fff4f4;
+  color: #b54545;
 }
 
 /* 进入/离开动画 */
@@ -84,6 +87,6 @@ defineExpose({ show });
 .toast-fade-enter-from,
 .toast-fade-leave-to {
   opacity: 0;
-  transform: translateX(-50%) translateY(10px);
+  transform: translateY(8px);
 }
 </style>

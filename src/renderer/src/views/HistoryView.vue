@@ -1,5 +1,9 @@
 <template>
   <div class="history-view">
+    <div class="view-header">
+      <span class="view-kicker">SEARCH ARCHIVE</span>
+      <span class="view-count">{{ list.length }} RECORDS</span>
+    </div>
     <h2>搜题历史</h2>
 
     <div v-if="list.length === 0" class="empty">
@@ -143,29 +147,50 @@ onUnmounted(() => {
 
 <style scoped>
 .history-view {
-  max-width: 980px;
+  max-width: 920px;
+}
+
+.view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.view-kicker,
+.view-count {
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.view-count {
+  letter-spacing: 0.08em;
 }
 
 .history-view h2 {
-  font-size: 17px;
-  font-weight: 700;
+  font-family: var(--ui-font-display);
+  font-size: 29px;
+  font-weight: 600;
   color: var(--ui-text);
-  margin-bottom: 10px;
-  letter-spacing: 0;
+  margin-bottom: 30px;
+  letter-spacing: 0.02em;
 }
 
 .empty {
-  display: grid;
-  align-content: center;
-  place-items: center;
-  min-height: 180px;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
+  display: flex;
+  min-height: 210px;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  padding: 26px 0;
+  border-top: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
   color: var(--ui-text-faint);
   font-size: 14px;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-soft);
-  backdrop-filter: blur(18px);
+  background: transparent;
 }
 
 .hint {
@@ -174,33 +199,35 @@ onUnmounted(() => {
 }
 
 kbd {
-  background: rgba(255, 255, 255, 0.08);
+  background: #f3f5f6;
   border: 1px solid var(--ui-border-strong);
-  border-radius: 4px;
+  border-radius: 5px;
   padding: 1px 5px;
   font-size: 11px;
   color: var(--ui-text-muted);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: none;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
+  border-top: 1px solid var(--ui-border);
 }
 
 .item {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 32px;
-  column-gap: 8px;
-  min-height: 54px;
-  padding: 8px 8px 9px 11px;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
-  background: var(--ui-surface);
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 14px;
+  min-height: 78px;
+  padding: 18px 4px 18px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
   cursor: pointer;
-  box-shadow: var(--ui-shadow-soft);
-  backdrop-filter: blur(18px);
+  box-shadow: none;
   transition:
     background-color 0.16s ease,
     border-color 0.16s ease,
@@ -209,15 +236,31 @@ kbd {
 }
 
 .item:hover {
-  background: var(--ui-surface-strong);
-  border-color: var(--ui-accent-strong);
-  box-shadow: var(--ui-shadow);
-  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.56);
+  border-color: var(--ui-border);
+  box-shadow: none;
+  transform: none;
 }
 
 .item.expanded {
-  border-color: var(--ui-accent-strong);
-  background: rgba(23, 31, 43, 0.88);
+  border-color: var(--ui-border);
+  background: #ffffff;
+}
+
+.item::before {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  width: 2px;
+  height: 20px;
+  border-radius: 999px;
+  background: transparent;
+  content: "";
+}
+
+.item:hover::before,
+.item.expanded::before {
+  background: var(--ui-accent);
 }
 
 .item-main {
@@ -228,28 +271,28 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 3px;
+  margin-bottom: 7px;
 }
 
 .item-time {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--ui-text-faint);
 }
 
 .item-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
 .item-provider {
   max-width: 90px;
-  padding: 1px 7px;
-  border: 1px solid var(--ui-accent-strong);
-  border-radius: 999px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   color: var(--ui-accent);
-  background: var(--ui-accent-soft);
+  background: transparent;
   font-size: 10px;
   line-height: 1.4;
   overflow: hidden;
@@ -259,18 +302,19 @@ kbd {
 
 .item-side {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: space-between;
-  min-height: 42px;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: auto;
 }
 
 .item-enter,
 .item-delete {
-  width: 25px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 5px;
   background: transparent;
   font-size: 14px;
   color: var(--ui-text-faint);
@@ -293,13 +337,13 @@ kbd {
 .item-delete:hover {
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  border-color: rgba(255, 116, 116, 0.26);
+  border-color: #f3c9c9;
 }
 
 .item-q {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ui-text);
-  line-height: 1.5;
+  line-height: 1.55;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -312,15 +356,16 @@ kbd {
 .item-answer {
   grid-column: 1 / -1;
   position: relative;
-  margin-top: 7px;
-  padding: 7px 58px 7px 0;
+  margin-top: 14px;
+  padding: 16px 66px 16px 0;
   border-top: 1px solid var(--ui-border);
+  background: #fbfcfc;
 }
 
 .answer-top {
   display: flex;
   align-items: center;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 .answer-label {
@@ -331,15 +376,15 @@ kbd {
 .answer-actions {
   position: absolute;
   right: 0;
-  bottom: 7px;
+  bottom: 16px;
 }
 
 .answer-copy {
   min-width: 44px;
   padding: 3px 8px;
   border: 1px solid var(--ui-border);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: 5px;
+  background: #f7f9fa;
   color: var(--ui-text-muted);
   font-size: 11px;
   cursor: pointer;
@@ -356,7 +401,7 @@ kbd {
   overflow-y: auto;
   font-size: 13px;
   color: var(--ui-text);
-  line-height: 1.65;
+  line-height: 1.72;
   word-break: break-word;
   white-space: pre-wrap;
   padding-right: 2px;
@@ -367,7 +412,7 @@ kbd {
 }
 
 .item-a::-webkit-scrollbar-thumb {
-  background: rgba(201, 210, 224, 0.24);
+  background: #dfe5e8;
   border-radius: 999px;
 }
 </style>

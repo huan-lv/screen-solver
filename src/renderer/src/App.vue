@@ -27,29 +27,31 @@ provide("showToast", showToast);
 <style>
 /* 全局重置 */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --ui-window-radius: 12px;
-  --ui-bg: #0b0f14;
-  --ui-bg-soft: rgba(14, 19, 26, 0.76);
-  --ui-surface: rgba(18, 24, 33, 0.7);
-  --ui-surface-strong: rgba(25, 33, 44, 0.86);
-  --ui-surface-muted: rgba(255, 255, 255, 0.055);
-  --ui-border: rgba(255, 255, 255, 0.1);
-  --ui-border-strong: rgba(255, 255, 255, 0.17);
-  --ui-text: rgba(246, 248, 251, 0.94);
-  --ui-text-muted: rgba(213, 220, 230, 0.68);
-  --ui-text-faint: rgba(188, 198, 211, 0.46);
-  --ui-accent: #b9c4d6;
-  --ui-accent-hover: #d5dde9;
-  --ui-accent-soft: rgba(185, 196, 214, 0.11);
-  --ui-accent-strong: rgba(185, 196, 214, 0.22);
-  --ui-success: #52d6a3;
-  --ui-success-soft: rgba(82, 214, 163, 0.14);
-  --ui-danger: #ff7474;
-  --ui-danger-soft: rgba(255, 116, 116, 0.13);
-  --ui-shadow: 0 18px 46px rgba(0, 0, 0, 0.34);
-  --ui-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.22);
-  --ui-focus: 0 0 0 3px rgba(185, 196, 214, 0.2);
+  --ui-font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif;
+  --ui-font-body: "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --ui-bg: #f7f8fa;
+  --ui-bg-soft: #fafbfc;
+  --ui-surface: #ffffff;
+  --ui-surface-strong: #ffffff;
+  --ui-surface-muted: #f3f5f6;
+  --ui-border: #e9edef;
+  --ui-border-strong: #dfe5e8;
+  --ui-text: #202124;
+  --ui-text-muted: #69717a;
+  --ui-text-faint: #9aa2aa;
+  --ui-accent: #24292e;
+  --ui-accent-hover: #0f1419;
+  --ui-accent-soft: #f1f3f4;
+  --ui-accent-strong: #dfe3e6;
+  --ui-success: #3b4248;
+  --ui-success-soft: #f4f6f7;
+  --ui-danger: #d05353;
+  --ui-danger-soft: #fff1f1;
+  --ui-shadow: 0 8px 24px rgba(19, 32, 43, 0.06);
+  --ui-shadow-soft: 0 2px 8px rgba(19, 32, 43, 0.04);
+  --ui-focus: 0 0 0 3px rgba(36, 41, 46, 0.12);
 }
 
 * {
@@ -60,7 +62,7 @@ provide("showToast", showToast);
 
 body {
   min-height: 100vh;
-  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-family: var(--ui-font-body);
   -webkit-font-smoothing: antialiased;
   color: var(--ui-text);
   background: transparent;
@@ -114,15 +116,15 @@ a:focus-visible {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(201, 210, 224, 0.24);
+  background: #dfe5e8;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(201, 210, 224, 0.36);
+  background: #c5cdd2;
 }
 </style>

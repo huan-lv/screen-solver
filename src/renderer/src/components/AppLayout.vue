@@ -44,53 +44,60 @@
   display: flex;
   height: 100vh;
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-window-radius);
-  background: rgba(8, 11, 15, 0.92);
-  box-shadow: var(--ui-shadow);
+  background: var(--ui-bg);
 }
 
 .sidebar {
-  width: 158px;
-  background: rgba(10, 14, 20, 0.74);
+  width: 184px;
+  background: #ffffff;
   border-right: 1px solid var(--ui-border);
-  box-shadow: 10px 0 34px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
 }
 
 .sidebar-header {
-  padding: 15px 12px 11px;
-  border-bottom: 1px solid var(--ui-border);
+  padding: 25px 18px 20px;
 }
 
 .sidebar-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--ui-text);
   margin: 0;
   letter-spacing: 0;
 }
 
+.sidebar-header h2::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--ui-accent);
+  box-shadow: none;
+  content: "";
+}
+
 .sidebar-nav {
   flex: 1;
-  padding: 8px;
+  padding: 4px 10px 16px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 33px;
-  padding: 7px 10px;
+  min-height: 38px;
+  padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 7px;
   color: var(--ui-text-muted);
   text-decoration: none;
   font-size: 13px;
-  margin-bottom: 4px;
+  font-weight: 600;
+  margin-bottom: 3px;
   transition:
     background-color 0.16s ease,
     border-color 0.16s ease,
@@ -100,26 +107,28 @@
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: var(--ui-border);
+  background: #f4f7f6;
+  border-color: transparent;
   color: var(--ui-text);
-  transform: translateX(1px);
+  transform: none;
 }
 
 .nav-item--active {
   background: var(--ui-accent-soft);
-  border-color: var(--ui-accent-strong);
+  border-color: transparent;
   color: var(--ui-accent);
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--ui-accent);
+  box-shadow: none;
 }
 
 .nav-icon {
-  width: 6px;
-  height: 6px;
+  width: 3px;
+  height: 14px;
   border-radius: 999px;
   background: currentColor;
-  opacity: 0.38;
+  opacity: 0.45;
+  box-shadow: none;
+  transform: none;
 }
 
 .nav-label {
@@ -127,18 +136,19 @@
 }
 
 .sidebar-footer {
-  padding: 8px 12px;
-  border-top: 1px solid var(--ui-border);
+  padding: 18px;
+  border-top: 0;
 }
 
 .version {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ui-text-faint);
 }
 
 .content {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 16px;
+  padding: 38px 42px 44px;
+  background: var(--ui-bg);
 }
 </style>

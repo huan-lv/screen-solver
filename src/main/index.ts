@@ -61,7 +61,7 @@ function createWindow(): void {
     height: 670,
     show: false,
     autoHideMenuBar: true,
-    backgroundColor: "#0b0f14",
+    backgroundColor: "#f7f8fa",
     ...(process.platform === "linux" ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
