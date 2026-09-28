@@ -3,6 +3,7 @@ declare global {
   interface Window {
     electron: ElectronAPI;
     overlayApi: {
+      overlayReady: () => void;
       //渲染传入选区 主进程得到进行截图
       confirmSelection: (bounds: {
         x: number;

@@ -3,7 +3,11 @@
   overflow/transform 影响 -->
   <Teleport to="body">
     <Transition name="toast-fade">
-      <div v-if="visible" class="toast" :class="'toast--' + type">
+      <div
+        v-if="visible"
+        class="toast"
+        :class="[`toast--${type}`, `toast--${placement}`]"
+      >
         {{ message }}
       </div>
     </Transition>
@@ -12,6 +16,10 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+
+withDefaults(defineProps<{ placement?: "app" | "float" }>(), {
+  placement: "app",
+});
 
 const visible = ref(false);
 const message = ref("");
@@ -45,36 +53,39 @@ defineExpose({ show });
 <style scoped>
 .toast {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
-  left: auto;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-left: 3px solid var(--ui-text-muted);
-  border-radius: 7px;
+  top: 16px;
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  padding: 8px 11px;
+  overflow: hidden;
+  border: 1px solid #e3e7e9;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ui-text-muted);
   font-size: 12px;
-  font-weight: 700;
-  z-index: 99999;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  z-index: 1000;
   pointer-events: none; /* 不阻挡鼠标事件 */
   white-space: nowrap;
-  box-shadow:
-    0 8px 20px rgba(19, 32, 43, 0.08);
+  box-shadow: 0 4px 12px rgba(19, 32, 43, 0.06);
+}
+.toast--float {
+  top: 50px;
 }
 .toast--info {
-  background: #ffffff;
-  color: var(--ui-text);
+  color: var(--ui-text-muted);
 }
 .toast--success {
-  border-color: #dfe3e6;
-  border-left-color: var(--ui-success);
-  background: #ffffff;
-  color: var(--ui-text);
+  color: #3f474d;
 }
 .toast--error {
-  border-color: #f1d1d1;
-  border-left-color: var(--ui-danger);
-  background: #fff4f4;
-  color: #b54545;
+  border-color: #efd5d5;
+  background: #fffafa;
+  color: #b64f4f;
 }
 
 /* 进入/离开动画 */
@@ -87,6 +98,6 @@ defineExpose({ show });
 .toast-fade-enter-from,
 .toast-fade-leave-to {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translate(-50%, -6px);
 }
 </style>

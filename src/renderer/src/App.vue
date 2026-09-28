@@ -1,16 +1,30 @@
 <template>
-  <router-view v-if="['overlay', 'float'].includes($route.name as string)" />
-  <AppLayout v-else />
+  <router-view v-if="routerReady && isAuxiliaryWindow" />
+  <AppLayout v-else-if="routerReady" />
   <!-- Toast -->
-  <Toast ref="toastRef" />
+  <Toast ref="toastRef" :placement="toastPlacement" />
 </template>
 
 <script setup lang="ts">
-import { ref, provide } from "vue";
+import { computed, ref, provide } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import Toast from "./components/Toast.vue";
 import AppLayout from "@renderer/components/AppLayout.vue";
 
+const route = useRoute();
+const router = useRouter();
 const toastRef = ref<InstanceType<typeof Toast> | null>(null);
+const routerReady = ref(false);
+const isAuxiliaryWindow = computed(
+  () => route.name === "overlay" || route.name === "float",
+);
+const toastPlacement = computed<"app" | "float">(() =>
+  route.name === "float" ? "float" : "app",
+);
+
+void router.isReady().then(() => {
+  routerReady.value = true;
+});
 
 // showToast
 function showToast(

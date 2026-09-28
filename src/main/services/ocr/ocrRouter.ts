@@ -9,6 +9,7 @@
 import { baiduOCR } from "./baiduOcr";
 import { paddleOCR, startPaddleOCR } from "./paddleOcr";
 import { recognize as easyOCR, startOCR } from "./easyOcr";
+import type { OcrResult } from "./types";
 
 function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -16,7 +17,7 @@ function getErrorMessage(err: unknown): string {
 
 export async function recognize(
   imageBase64: string,
-): Promise<{ text: string }> {
+): Promise<OcrResult> {
   const errors: string[] = [];
 
   // Tier 1: 百度 OCR

@@ -11,6 +11,7 @@ import http from "http";
 import { join } from "path";
 import { app } from "electron";
 import { resolvePythonRuntime } from "./pythonRuntime";
+import { toOcrResult, type OcrResult } from "./types";
 let ocrProcess: ChildProcess | null = null;
 //启动状态
 let startPromise: Promise<void> | null = null;
@@ -103,7 +104,7 @@ export function stopOCR(): void {
 }
 
 /** 调用 EasyOCR HTTP 接口识别文字 */
-export function recognize(imageBase64: string): Promise<{ text: string }> {
+export function recognize(imageBase64: string): Promise<OcrResult> {
   return new Promise((resolve, reject) => {
     const body = JSON.stringify({ image: imageBase64 });
     const req = http.request(
@@ -123,7 +124,7 @@ export function recognize(imageBase64: string): Promise<{ text: string }> {
         res.on("data", (chunk) => (data += chunk));
         res.on("end", () => {
           try {
-            resolve(JSON.parse(data));
+            resolve(toOcrResult(JSON.parse(data)));
           } catch {
             reject(new Error("EasyOCR 解析响应失败"));
           }

@@ -1,0 +1,90 @@
+<div id="rect-intersection-explainer">
+  <div class="viz-controls">
+    <label class="form-label" for="intersection-case">两个矩形的位置关系
+      <select class="form-select" id="intersection-case">
+        <option value="overlap">部分重叠</option>
+        <option value="edge">边界相接</option>
+        <option value="corner">只有角相接</option>
+        <option value="apart">完全分离</option>
+        <option value="inside">完全包含</option>
+      </select>
+    </label>
+  </div>
+  <svg class="intersection-plot" role="img" aria-labelledby="intersection-title intersection-desc"></svg>
+  <div class="tabular-nums" id="intersection-result" aria-live="polite"></div>
+</div>
+<style>
+  #rect-intersection-explainer { width: 100%; color: var(--foreground); }
+  #rect-intersection-explainer .intersection-plot { display: block; width: 100%; margin: 12px 0; }
+  #rect-intersection-explainer .intersection-plot text { fill: var(--foreground); }
+  #rect-intersection-explainer .intersection-a { fill: var(--viz-series-1); fill-opacity: .1; stroke: var(--viz-series-1); stroke-width: 2; }
+  #rect-intersection-explainer .intersection-b { fill: var(--viz-series-2); fill-opacity: .1; stroke: var(--viz-series-2); stroke-width: 2; stroke-dasharray: 6 4; }
+  #rect-intersection-explainer .intersection-shared { fill: var(--viz-series-3); fill-opacity: .48; }
+  #rect-intersection-explainer .intersection-contact { stroke: var(--viz-series-3); stroke-width: 4; fill: var(--viz-series-3); }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('rect-intersection-explainer');
+  const select = root.querySelector('#intersection-case');
+  const svg = root.querySelector('.intersection-plot');
+  const result = root.querySelector('#intersection-result');
+  const ns = 'http://www.w3.org/2000/svg';
+  const a = { x: 100, y: 100, width: 300, height: 200 };
+  const cases = {
+    overlap: { x: 250, y: 180, width: 250, height: 200 },
+    edge: { x: 400, y: 180, width: 250, height: 200 },
+    corner: { x: 400, y: 300, width: 250, height: 150 },
+    apart: { x: 450, y: 180, width: 250, height: 200 },
+    inside: { x: 160, y: 160, width: 180, height: 100 }
+  };
+  function element(name, attrs, text) {
+    const node = document.createElementNS(ns, name);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    if (text !== undefined) node.textContent = text;
+    svg.appendChild(node);
+    return node;
+  }
+  function draw() {
+    const b = cases[select.value];
+    const width = Math.max(280, root.getBoundingClientRect().width);
+    const height = width < 440 ? 255 : 310;
+    const scale = Math.min((width - 32) / 730, (height - 40) / 470);
+    const offset = (width - 730 * scale) / 2;
+    const px = x => offset + x * scale;
+    const py = y => 22 + y * scale;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('height', height);
+    svg.replaceChildren();
+    element('title', { id: 'intersection-title' }, '矩形交集：实线 A，虚线 B，填色区域为交集');
+    const left = Math.max(a.x, b.x);
+    const top = Math.max(a.y, b.y);
+    const right = Math.min(a.x + a.width, b.x + b.width);
+    const bottom = Math.min(a.y + a.height, b.y + b.height);
+    const valid = right > left && bottom > top;
+    const message = valid
+      ? `交集：(${left}, ${top})，宽 ${right - left}，高 ${bottom - top}`
+      : right === left && bottom >= top
+        ? `返回 null：宽为 0${bottom === top ? '，高也为 0' : ''}`
+        : '返回 null：没有重叠区域';
+    element('desc', { id: 'intersection-desc' }, `A：左上角 (100, 100)，右下角 (400, 300)。B：左上角 (${b.x}, ${b.y})，右下角 (${b.x + b.width}, ${b.y + b.height})。${message}。`);
+    element('text', { x: 8, y: 16, class: 'text-small' }, 'x 向右 · y 向下');
+    for (const [rect, name] of [[a, 'a'], [b, 'b']]) {
+      element('rect', { x: px(rect.x), y: py(rect.y), width: rect.width * scale, height: rect.height * scale, class: `intersection-${name}` });
+    }
+    if (valid) {
+      element('rect', { x: px(left), y: py(top), width: (right - left) * scale, height: (bottom - top) * scale, class: 'intersection-shared' });
+    } else if (right === left && bottom >= top) {
+      if (bottom === top) element('circle', { cx: px(left), cy: py(top), r: 3, class: 'intersection-contact' });
+      else element('line', { x1: px(left), y1: py(top), x2: px(left), y2: py(bottom), class: 'intersection-contact' });
+    }
+    element('text', { x: px(a.x) + 8, y: py(a.y) + 21 }, 'A');
+    element('text', { x: px(b.x + b.width) - 8, y: py(b.y + b.height) - 9, 'text-anchor': 'end' }, 'B');
+    element('text', { x: px(a.x), y: py(a.y) - 9, class: 'text-small' }, '(100, 100)');
+    element('text', { x: px(a.x + a.width) - 4, y: py(a.y + a.height) + 18, 'text-anchor': 'end', class: 'text-small' }, '(400, 300)');
+    result.textContent = message;
+  }
+  select.addEventListener('change', draw);
+  new ResizeObserver(draw).observe(root);
+  draw();
+})();
+</script>

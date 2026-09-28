@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 //
 //
 const overlayApi = {
+  overlayReady: () => ipcRenderer.send("overlay-ready"),
   // 框选确认 → 返回截图的 Buffer
   confirmSelection: (bounds: { x: number; y: number; w: number; h: number }) =>
     ipcRenderer.invoke("confirm-selection", bounds),

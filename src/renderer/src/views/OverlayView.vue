@@ -8,6 +8,7 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from "vue";
 import SelectionMask from "@renderer/components/SelectionMask.vue";
 type Rect = { x: number, y: number, w: number, h: number };
 /** 框选完成 → IPC 发给主进程截图 + OCR */
@@ -61,6 +62,10 @@ async function handleExtract(bounds: Rect): Promise<void> {
 function handleCancel(): void {
   window.overlayApi.cancelSelection();
 }
+
+onMounted(() => {
+  window.setTimeout(() => window.overlayApi.overlayReady(), 0);
+});
 </script>
 
 <style>

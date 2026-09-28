@@ -4,6 +4,8 @@ import sharp, { type OverlayOptions } from "sharp";
 import { writeFile } from "node:fs/promises";
 import { closeOverlayWindow, getOverlayBounds } from "../windows/overlayWindow";
 import { recognize } from "../services/ocr/ocrRouter";
+import { formatExtractedText } from "../services/ocr/extractText";
+import type { OcrResult } from "../services/ocr/types";
 import { showQuestionForEdit, showExtract } from "./float";
 
 type SelectionBounds = {
@@ -25,20 +27,6 @@ function getErrorMessage(err: unknown): string {
 }
 
 // 
-/**
- * OCR providers return a text fragment for each detected block. For the
- * copy-oriented extract flow, those boundaries are not paragraph breaks.
- * Only whitespace is normalized; all recognized characters, including
- * punctuation, are kept unchanged.
- */
-function formatExtractedText(text: string): string {
-  return text
-    .split(/\r\n?|\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .join(" ");
-}
-
 function intersectRect(a: Rect, b: Rect): Rect | null {
   const x1 = Math.max(a.x, b.x);
   const y1 = Math.max(a.y, b.y);
@@ -100,7 +88,9 @@ async function captureByBounds(bounds: SelectionBounds): Promise<{
   });
 
   const composites: OverlayOptions[] = [];
-
+  //选区跨两块屏幕，就会得到两个交集；
+  // 每个交集都根据该屏自己的 scaleFactor / 实际截图像素比例裁剪；
+  // 最后用 sharp.composite() 把各块裁剪结果按其相对位置拼进一张最终图片。
   for (const display of displays) {
     const intersection = intersectRect(globalRect, display.bounds);
 
@@ -167,7 +157,7 @@ async function captureByBounds(bounds: SelectionBounds): Promise<{
     display: targetDisplay,
   };
 }
-
+//注册监听
 export function regCapture(): void {
   // ===== 框选确认 → 截图 + OCR + 通知主窗口 =====
   ipcMain.handle(
@@ -176,10 +166,10 @@ export function regCapture(): void {
       const { imageBuffer, display } = await captureByBounds(bounds)
       // → OCR 识别文字
       const base64 = imageBuffer.toString("base64");
-      const result: { text: string; error?: string } = await recognize(base64).catch((err) => {
+      const result: OcrResult = await recognize(base64).catch((err): OcrResult => {
         const message = getErrorMessage(err);
         console.error("[OCR] 全部识别失败:", message);
-        return { text: "", error: message };
+        return { text: "", blocks: [] };
       });
       // 传图片
       const imageDataUrl = `data:image/png;base64,${base64}`
@@ -204,12 +194,12 @@ export function regCapture(): void {
     const { imageBuffer, display } = await captureByBounds(bounds)
     // → OCR 识别文字
     const base64 = imageBuffer.toString("base64");
-    const result: { text: string; error?: string } = await recognize(base64).catch((err) => {
+    const result: OcrResult = await recognize(base64).catch((err): OcrResult => {
       const message = getErrorMessage(err);
       console.error("[OCR] 全部识别失败:", message);
-      return { text: "", error: message };
+      return { text: "", blocks: [] };
     });
-    await showExtract(formatExtractedText(result.text), display);
+    await showExtract(formatExtractedText(result.blocks, result.text), display);
   })
   //保存图片
   ipcMain.handle('save-selection', async (_e, bounds: { x: number, y: number, w: number, h: number }) => {

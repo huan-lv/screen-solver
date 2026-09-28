@@ -14,8 +14,61 @@
  *   - 段落识别（保留换行结构）
  *   - 返回每行置信度
  */
+import type { OcrBlock, OcrResult } from "./types";
+
 let cachedToken: string = "";
 let tokenExpireAt: number = 0;
+
+type BaiduLocation = {
+  left?: unknown;
+  top?: unknown;
+  width?: unknown;
+  height?: unknown;
+};
+
+type BaiduVertex = {
+  x?: unknown;
+  y?: unknown;
+};
+
+type BaiduWord = {
+  words?: unknown;
+  probability?: { average?: unknown };
+  location?: BaiduLocation;
+  vertexes_location?: BaiduVertex[];
+};
+
+function asNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
+function getWordBounds(word: BaiduWord): Omit<OcrBlock, "text" | "confidence"> {
+  const left = asNumber(word.location?.left);
+  const top = asNumber(word.location?.top);
+  const width = asNumber(word.location?.width);
+  const height = asNumber(word.location?.height);
+
+  if (left !== undefined && top !== undefined && width !== undefined && height !== undefined) {
+    return { left, top, width, height };
+  }
+
+  const vertices = word.vertexes_location || [];
+  const xs = vertices.map((vertex) => asNumber(vertex.x)).filter((x): x is number => x !== undefined);
+  const ys = vertices.map((vertex) => asNumber(vertex.y)).filter((y): y is number => y !== undefined);
+
+  if (xs.length === 0 || ys.length === 0) return {};
+
+  const vertexLeft = Math.min(...xs);
+  const vertexTop = Math.min(...ys);
+  return {
+    left: vertexLeft,
+    top: vertexTop,
+    width: Math.max(...xs) - vertexLeft,
+    height: Math.max(...ys) - vertexTop,
+  };
+}
 
 function getEnv(key: string): string {
   const e = process["env"] as Record<string, string | undefined>;
@@ -58,7 +111,7 @@ async function getAccessToken(): Promise<string> {
   return cachedToken;
 }
 
-export async function baiduOCR(imageBase64: string): Promise<{ text: string }> {
+export async function baiduOCR(imageBase64: string): Promise<OcrResult> {
   const token = await getAccessToken();
 
   const params = new URLSearchParams();
@@ -85,9 +138,21 @@ export async function baiduOCR(imageBase64: string): Promise<{ text: string }> {
     );
   }
 
-  const wordsResult = json.words_result as Array<{ words: string }> | undefined;
-  const text = wordsResult?.map((w) => w.words).join("\n") || "";
+  const wordsResult = json.words_result as BaiduWord[] | undefined;
+  const blocks = (Array.isArray(wordsResult) ? wordsResult : [])
+    .map((word): OcrBlock | null => {
+      if (typeof word.words !== "string" || !word.words.trim()) return null;
+
+      const confidence = asNumber(word.probability?.average);
+      return {
+        text: word.words,
+        ...(confidence === undefined ? {} : { confidence }),
+        ...getWordBounds(word),
+      };
+    })
+    .filter((block): block is OcrBlock => block !== null);
+  const text = blocks.map((block) => block.text).join("\n");
 
   console.log(`[百度OCR] 识别到 ${wordsResult?.length || 0} 行文字`);
-  return { text };
+  return { text, blocks };
 }

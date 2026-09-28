@@ -6,7 +6,7 @@
  *   创建一个覆盖整个屏幕的透明窗口，Canvas 在上面画半透明遮罩 + 框选矩形
  */
 // 新增蒙层随鼠标移动 当鼠标切换到主屏时随之切换
-import { BrowserWindow, screen } from "electron";
+import { BrowserWindow, ipcMain, screen } from "electron";
 import { join } from "path";
 //当前蒙层窗口
 let overlayWindow: BrowserWindow | null = null;
@@ -64,6 +64,17 @@ export function createOverlayWindow(): BrowserWindow {
   win.setBounds({ x, y, width, height }, false);
   win.setResizable(false);
   overlayWindow = win;
+  const showWhenMaskReady = (): void => {
+    if (overlayWindow !== win || win.isDestroyed() || win.isVisible()) return;
+    win.show();
+    win.focus();
+  };
+  const onOverlayReady = (event: Electron.IpcMainEvent): void => {
+    if (event.sender !== win.webContents) return;
+    ipcMain.removeListener("overlay-ready", onOverlayReady);
+    showWhenMaskReady();
+  };
+  ipcMain.on("overlay-ready", onOverlayReady);
   //判断生产还是开发 然后加载overlay页面
   if (process.env["ELECTRON_RENDERER_URL"]) {
     win.loadURL(process.env["ELECTRON_RENDERER_URL"] + "/#/overlay");
@@ -72,12 +83,8 @@ export function createOverlayWindow(): BrowserWindow {
       hash: "/overlay",
     });
   }
-  win.once("ready-to-show", () => {
-    if (overlayWindow !== win || win.isDestroyed()) return;
-    win.show();
-    win.focus();
-  });
   win.on("closed", () => {
+    ipcMain.removeListener("overlay-ready", onOverlayReady);
     if (overlayWindow === win) {
       overlayWindow = null;
       overlayBounds = null;

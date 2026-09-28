@@ -9,6 +9,7 @@ import http from "http";
 import { join } from "path";
 import { app } from "electron";
 import { resolvePythonRuntime } from "./pythonRuntime";
+import { toOcrResult, type OcrResult } from "./types";
 let ocrProcess: ChildProcess | null = null;
 const OCR_PORT = 5002;
 
@@ -99,7 +100,7 @@ export function stopPaddleOCR(): void {
   ocrProcess = null;
 }
 //
-export function paddleOCR(imageBase64: string): Promise<{ text: string }> {
+export function paddleOCR(imageBase64: string): Promise<OcrResult> {
   return new Promise((resolve, reject) => {
     const body = JSON.stringify({ image: imageBase64 });
     const req = http.request(
@@ -119,7 +120,7 @@ export function paddleOCR(imageBase64: string): Promise<{ text: string }> {
         res.on("data", (chunk) => (data += chunk));
         res.on("end", () => {
           try {
-            resolve(JSON.parse(data));
+            resolve(toOcrResult(JSON.parse(data)));
           } catch {
             reject(new Error("PaddleOCR 解析响应失败"));
           }
