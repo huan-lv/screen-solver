@@ -1,9 +1,16 @@
+/** 用规则判断输入是否包含常见数学符号或数学题关键词。 */
 function isMath(text: string): boolean {
   const signs =
     /[=＝△∠⊥∥∞∫∑∏√±×÷≤≥]|\\frac|\\sqrt|求|证明|计算|解方程|化简|面积|周长|体积|概率|多少|多大/;
   return signs.test(text);
 }
 
+/**
+ * 构造发送给大模型的 system/user prompt。
+ *
+ * system 固定回答风格和安全边界，user 保留 OCR 识别文本原样，避免在主进程
+ * 预先改写题目内容。
+ */
 export function buildPrompt(text: string): { system: string; user: string } {
   const math = isMath(text);
 

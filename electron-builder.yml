@@ -1,10 +1,18 @@
+# Keep the application identity used by the already-built 1.0.0 installer.
+# Changing it would make NSIS treat an upgrade as a different application and
+# could leave users with parallel installs and split upgrade data.
 appId: com.electron.app
 productName: screen-solver
+# No update server or signing policy is configured for this distribution yet.
+# Explicitly disable electron-builder's GitHub-remote inference so an old
+# repository remote cannot ship a misleading app-update.yml in the installer.
+publish: null
 directories:
   buildResources: build
 files:
   - "!**/.vscode/*"
   - "!src/*"
+  - "!python{,/**/*}"
   - "!electron.vite.config.{js,ts,mjs,cjs}"
   - "!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
   - "!{.env,.env.*,.npmrc,pnpm-lock.yaml}"
@@ -13,24 +21,34 @@ files:
 extraResources:
   - from: python/
     to: python/
-  - from: .env
-    to: .env 
+    filter:
+      - "**/*.py"
+      - "**/*.txt"
 asarUnpack:
   - resources/**
 win:
   executableName: screen-solver
+  target:
+    - target: nsis
+      arch:
+        - x64
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
 mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+    NSScreenCaptureUsageDescription: Application requires access to record the screen for selecting and solving questions.
+    NSCameraUsageDescription: Application requests access to the device's camera.
+    NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
   notarize: false
 dmg:
   artifactName: ${name}-${version}.${ext}
@@ -43,8 +61,6 @@ linux:
   category: Utility
 appImage:
   artifactName: ${name}-${version}.${ext}
-npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates
+# Rebuild native modules such as sharp/sql.js for the Electron ABI.
+npmRebuild: true
 

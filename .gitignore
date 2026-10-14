@@ -1,5 +1,8 @@
 node_modules/ 
 dist/ 
 out/ 
-.env 
+.env
+.env.*
+!.env.example
 *.log 
+python/__pycache__/

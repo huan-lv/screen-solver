@@ -1,0 +1,6 @@
+# python/ocr_server.py 使用 Python 3.11 环境。
+# 建议在独立虚拟环境中安装此依赖文件。
+Flask>=3.0,<4
+Pillow>=10,<12
+numpy>=1.26,<3
+easyocr>=1.7,<2

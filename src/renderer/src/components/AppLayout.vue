@@ -36,7 +36,8 @@
 </template>
 
 <script setup lang="ts">
-// 目前只是一个纯布局，后续会在这里加逻辑（比如窗口最小化按钮）
+// 主窗口只负责承载导航和内容路由；Overlay/Float 辅助窗口在 App.vue 中绕过
+// 这层布局，避免把主窗口的侧边栏渲染到透明或悬浮窗口里。
 </script>
 
 <style scoped>

@@ -6,7 +6,10 @@
     </div>
     <h2>搜题历史</h2>
 
-    <div v-if="list.length === 0" class="empty">
+    <div v-if="isLoading && list.length === 0" class="empty">
+      <p>正在读取历史记录…</p>
+    </div>
+    <div v-else-if="list.length === 0" class="empty">
       <p>暂无搜题记录</p>
       <p class="hint">按 <kbd>F2</kbd> 开始搜题</p>
     </div>
@@ -54,6 +57,12 @@
         </div>
       </div>
     </div>
+
+    <div v-if="list.length > 0 && (hasMore || isLoadingMore)" class="load-more">
+      <button :disabled="isLoadingMore" @click="loadMore">
+        {{ isLoadingMore ? "加载中…" : "加载更多" }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -67,6 +76,8 @@ interface HistoryItem {
   createdAt: string;
 }
 
+const PAGE_SIZE = 20;
+
 //取消监听的变量
 let disposeHistoryUpdated: (() => void) | null = null;
 const showToast = inject<
@@ -74,26 +85,99 @@ const showToast = inject<
 >("showToast");
 const list = ref<HistoryItem[]>([]);
 const expandedId = ref<number | null>(null);
+const isLoading = ref(false);
+const isLoadingMore = ref(false);
+const hasMore = ref(false);
+const currentPage = ref(1);
+let mounted = false;
+let requestVersion = 0;
 
+/**
+ * 重新读取第一页历史。
+ *
+ * requestVersion 是轻量级竞态保护：如果用户先触发刷新、随后删除记录，
+ * 旧请求返回时不能把已经删除的记录重新写回列表。
+ */
 async function refreshList(): Promise<void> {
-  list.value = await window.historyApi.getList();
+  const version = ++requestVersion;
+  isLoading.value = true;
+  isLoadingMore.value = false;
+  try {
+    const nextList = await window.historyApi.getList(1, PAGE_SIZE);
+    if (mounted && version === requestVersion) {
+      list.value = nextList;
+      currentPage.value = 1;
+      hasMore.value = nextList.length === PAGE_SIZE;
+      if (
+        expandedId.value !== null &&
+        !nextList.some((item) => item.id === expandedId.value)
+      ) {
+        expandedId.value = null;
+      }
+    }
+  } catch (error) {
+    console.error("[History] 读取历史记录失败:", error);
+    if (mounted && version === requestVersion) {
+      showToast?.("读取历史记录失败", "error");
+    }
+  } finally {
+    if (version === requestVersion) isLoading.value = false;
+  }
 }
 
-//删除
+/**
+ * 加载下一页并按 id 去重。
+ *
+ * 主进程按创建时间倒序返回；renderer 只追加当前页中尚未存在的记录，
+ * 避免刷新通知与“加载更多”同时发生时产生重复项。
+ */
+async function loadMore(): Promise<void> {
+  if (!hasMore.value || isLoadingMore.value) return;
+  const version = ++requestVersion;
+  const nextPage = currentPage.value + 1;
+  isLoadingMore.value = true;
+  try {
+    const nextItems = await window.historyApi.getList(nextPage, PAGE_SIZE);
+    if (mounted && version === requestVersion) {
+      const knownIds = new Set(list.value.map((item) => item.id));
+      list.value.push(...nextItems.filter((item) => !knownIds.has(item.id)));
+      currentPage.value = nextPage;
+      hasMore.value = nextItems.length === PAGE_SIZE;
+    }
+  } catch (error) {
+    console.error("[History] 加载更多历史记录失败:", error);
+    if (mounted && version === requestVersion) {
+      showToast?.("加载更多失败", "error");
+    }
+  } finally {
+    if (version === requestVersion) isLoadingMore.value = false;
+  }
+}
+
+/** 删除单条记录，成功后立即从当前列表移除。 */
 async function handleDelete(id: number): Promise<void> {
   if (!window.confirm("确定删除这条记录吗？")) return;
 
-  await window.historyApi.delete(id);
-  list.value = list.value.filter((item) => item.id !== id);
-  showToast?.("记录已删除", "success");
+  try {
+    // 让进行中的刷新失效，避免删除成功后旧响应又把记录恢复到列表。
+    requestVersion += 1;
+    isLoading.value = false;
+    isLoadingMore.value = false;
+    await window.historyApi.delete(id);
+    list.value = list.value.filter((item) => item.id !== id);
+    showToast?.("记录已删除", "success");
+  } catch (error) {
+    console.error("[History] 删除记录失败:", error);
+    showToast?.("删除记录失败", "error");
+  }
 }
 
-//再次搜索
+/** 把历史题目重新交给待确认搜题流程。 */
 function handleReSearch(item: HistoryItem): void {
   window.aiApi.AIsolve(item.questionText);
 }
 
-//复制答案
+/** 通过主进程剪贴板桥复制格式化后的答案。 */
 async function handleCopyAnswer(answerText: string): Promise<void> {
   const text = formatAnswer(answerText);
   if (!text) return;
@@ -106,6 +190,7 @@ async function handleCopyAnswer(answerText: string): Promise<void> {
   }
 }
 
+/** 只收敛换行和多余空行，不改写 AI 答案内容。 */
 function formatAnswer(answerText: string): string {
   return answerText
     .replace(/\r\n?/g, "\n")
@@ -113,7 +198,7 @@ function formatAnswer(answerText: string): string {
     .trim();
 }
 
-//模型名称
+/** 将内部模型 id 转成用户可读名称。 */
 function formatProvider(provider: string): string {
   const names: Record<string, string> = {
     deepseek: "DeepSeek",
@@ -125,21 +210,26 @@ function formatProvider(provider: string): string {
   return names[provider] || provider || "未知模型";
 }
 
-//时间
+/** 将数据库时间格式化为本地界面使用的年月日时分。 */
 function formatTime(dateStr: string): string {
   const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "未知时间";
   const pad = (n: number): string => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 onMounted(async () => {
-  await refreshList();
+  mounted = true;
+  // 历史页打开时先注册更新监听，再加载首屏，避免加载期间错过新记录通知。
   disposeHistoryUpdated = window.historyApi.update(() => {
-    refreshList();
+    void refreshList();
   });
+  await refreshList();
 });
 
 onUnmounted(() => {
+  // 页面卸载后注销主进程监听；mounted 标记用于丢弃迟到的异步响应。
+  mounted = false;
   disposeHistoryUpdated?.();
   disposeHistoryUpdated = null;
 });
@@ -213,6 +303,35 @@ kbd {
   flex-direction: column;
   gap: 0;
   border-top: 1px solid var(--ui-border);
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 4px;
+}
+
+.load-more button {
+  min-width: 112px;
+  min-height: 32px;
+  padding: 5px 14px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 6px;
+  background: var(--ui-surface);
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.load-more button:hover:not(:disabled) {
+  border-color: var(--ui-accent-strong);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+}
+
+.load-more button:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .item {

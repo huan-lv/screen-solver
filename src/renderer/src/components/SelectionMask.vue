@@ -1,16 +1,18 @@
 <!--
-  全屏框选蒙层组件
-  核心算法 — Canvas 五层绘制：
-    1. 全屏半透明黑 (rgba(0,0,0,0.5))
-    2. destination-out 挖空选区 → 选区变透明
-    3. 蓝色边框标记选区
-    4. 十字准线辅助对齐
-    5. 尺寸标签
+  全屏框选蒙层组件。
+
+  Canvas 只负责绘制交互界面，不读取桌面像素。主进程会在用户确认后关闭
+  蒙层，再通过 desktopCapturer 获取真实屏幕截图。
+
+  每次状态变化都重新绘制：
+    1. 全屏半透明遮罩；
+    2. 使用 destination-out 挖空选区，让桌面内容透出来；
+    3. 绘制选区边框、尺寸文字和八个拖拽控制点。
 -->
 <template>
   <div class="selection-root">
-    <canvas ref="canvasRef" class="selection-canvas" @mousedown="onMouseDown" @mousemove="onMouseMove"
-      @mouseup="onMouseUp" />
+    <canvas ref="canvasRef" class="selection-canvas" @pointerdown="onPointerDown" @pointermove="onPointerMove"
+      @pointerup="onPointerUp" @pointercancel="onPointerCancel" />
     <div v-if="toolbarVisible && rect" class="selection-toolbar" :style="toolbarStyle" @mousedown.stop @click.stop>
       <button title="搜题" @click="handleConfirm">
         <Search :size="16" />
@@ -35,13 +37,13 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from "vue";
 import { Search, FileText, Copy, Save, X } from "lucide-vue-next";
-// 未开始|创建选区|选区完成|选区整体移动|拖动边缘选区调整
+// 状态机：未开始、创建选区、选区完成、整体移动、拖动边缘调整大小。
 type Mode = "idle" | "drawing" | "selected" | "moving" | "resizing";
-// 调整方向
+// 八个控制点的方向，用于决定哪些边随指针位移改变。
 type Handle = "nw" | "n" | "ne" | "e" | "w" | "s" | "se" | "sw"
-// 选区属性
+// 选区始终用左上角坐标加正数宽高表示，便于主进程做范围校验。
 type Rect = { x: number, y: number, w: number, h: number };
-// 
+
 const emit = defineEmits<{
   // 搜题功能
   selected: [Rect];
@@ -55,22 +57,19 @@ const emit = defineEmits<{
   lock: [Rect];
 }>();
 
-// 状态机
-//当前选区状态
+// 当前选区和交互状态。
 const rect = ref<Rect | null>(null);
 let mode: Mode = "idle";
-//调整的边
 let activeHandle: Handle | null = null;
 let startMouse = { x: 0, y: 0 };
 let startRect: Rect | null = null;
-//
-// 画出来的小方块大小
+
+// 控制点绘制尺寸和命中范围分开设置：命中区域略大于视觉方块，便于用户操作。
 const HANDLE_SIZE = 8;
-// 鼠标命中角落的范围
 const HANDLE_HIT_SIZE = 12;
-// 命中边的范围
 const EDGE_HIT_SIZE = 8;
-//工具条
+
+/** 根据选区位置计算工具条位置，并把它限制在当前 overlay 可视范围内。 */
 const toolbarStyle = computed(() => {
   if (!rect.value) return {};
   const width = 184;
@@ -92,17 +91,26 @@ const toolbarStyle = computed(() => {
     top: `${top}px`
   }
 })
-//工具条显示是否
+// 工具条只在一次拖拽完成后显示；绘制、移动和缩放期间必须隐藏，避免遮挡指针。
 const toolbarVisible = ref(false);
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
-// canvas画图工具
 let ctx: CanvasRenderingContext2D | null = null;
+let drawFrame: number | null = null;
+let activePointerId: number | null = null;
+let canvasDpr = 1;
+// 虚拟桌面可能横跨多块 4K/8K 屏幕。限制 Canvas backing store 的像素总量，
+// 避免 width × height × DPR² 无界增长；CSS 坐标和传给主进程的选区坐标不变。
+const MAX_CANVAS_BACKING_PIXELS = 16_000_000;
 
+// =========================== 几何和绘制辅助函数 ===========================
 
-
-// ===========================辅助函数部分
-/** 任意方向拖拽 → 标准化为 (x,y,w,h) 左上角坐标 + 正宽高 */
+/**
+ * 将任意方向拖拽标准化为左上角坐标和正宽高。
+ *
+ * 用户可以从右下向左上拖动，不能假设起点永远小于终点。统一格式后，
+ * 绘制、移动、缩放和 IPC 校验都只处理一种矩形表示。
+ */
 function normalizeRect(
   x1: number,
   y1: number,
@@ -116,9 +124,12 @@ function normalizeRect(
     h: Math.abs(y2 - y1),
   };
 }
-/** 五层 Canvas 绘制 */
-// 根据当前状态，把蒙层界面重新画一遍
-//canvas不会自动更新 所以每次状态改变就需要调用一次进行覆盖
+/**
+ * 根据当前选区状态重绘整个蒙层。
+ *
+ * Canvas 不会像 Vue DOM 一样自动响应数据变化，因此 pointermove 只更新
+ * rect 后还必须调用 scheduleDraw()，把绘制合并到下一帧。
+ */
 function drawMask(): void {
   if (!ctx) return;
 
@@ -127,26 +138,26 @@ function drawMask(): void {
 
   ctx.clearRect(0, 0, w, h);
 
-  // 第 1 层：全屏半透明遮罩
+  // 第 1 层：全屏半透明遮罩。
   ctx.fillStyle = "rgba(0,0,0,0.4)";
   ctx.fillRect(0, 0, w, h);
 
   const current = rect.value;
   if (!current || current.w <= 0 || current.h <= 0) return;
 
-  // 第 2 层：挖空选区，露出真实屏幕内容
+  // 第 2 层：用 destination-out 清除选区，使透明窗口下的桌面内容可见。
   ctx.save();
   ctx.globalCompositeOperation = "destination-out";
   ctx.fillStyle = "rgba(0,0,0,1)";
   ctx.fillRect(current.x, current.y, current.w, current.h);
   ctx.restore();
 
-  // 第 3 层：选区边框
+  // 第 3 层：选区边框。
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 2;
   ctx.strokeRect(current.x, current.y, current.w, current.h);
 
-  // 第 4层：尺寸标签
+  // 第 4 层：尺寸标签。
   const label = `${Math.round(current.w)} × ${Math.round(current.h)}`;
   ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillStyle = "#fff";
@@ -157,15 +168,23 @@ function drawMask(): void {
 
   ctx.fillText(label, current.x + current.w / 2, labelY);
 
-  // 第 5 层：八个拖拽控制点
-  // 边界上的8个调整大小的点
+  // 第 5 层：八个调整大小的控制点。
   drawHandles(current);
 }
-//drawHandles 绘制8个控制点的位置
+
+/** 合并同一帧内的多个 pointermove，避免高刷新率下重复重绘整张画布。 */
+function scheduleDraw(): void {
+  if (drawFrame !== null) return;
+  drawFrame = window.requestAnimationFrame(() => {
+    drawFrame = null;
+    drawMask();
+  });
+}
+
+/** 绘制八个控制点；控制点只用于交互提示，不参与最终截图。 */
 function drawHandles(crt: Rect): void {
   if (!ctx) return;
   const handles = getHandles(crt);
-  // 控制点大小
   const half = HANDLE_SIZE / 2;
 
   ctx.save();
@@ -188,21 +207,20 @@ function drawHandles(crt: Rect): void {
   ctx.restore();
 }
 
-//当前鼠标坐标
-function getPoint(e: MouseEvent): { x: number, y: number } {
+/** 取指针在当前 overlay 页面中的 CSS 坐标。 */
+function getPoint(e: PointerEvent): { x: number, y: number } {
   return {
     x: e.clientX,
     y: e.clientY
   }
 }
-// 判断鼠标是否在选区内---
+/** 判断指针是否位于选区内部。 */
 function pointInRect(x: number, y: number, rect: Rect): boolean {
   return (
     x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h
   )
 }
-//获取八个可调整选区的位置
-// record表示键值对类型的值，<键，值>
+/** 计算八个控制点的中心坐标。 */
 function getHandles(rect: Rect): Record<Handle, { x: number, y: number }> {
   const l = rect.x;
   const t = rect.y;
@@ -222,41 +240,36 @@ function getHandles(rect: Rect): Record<Handle, { x: number, y: number }> {
     e: { x: r, y: centerY }
   }
 }
-//首先判断鼠标是否在4个边角附近
+/**
+ * 命中测试：角点优先，其次判断四条边。
+ *
+ * 角点区域和边区域可能重叠，因此必须先判断角点，否则拖动角落时可能被
+ * 误判成只调整一条边。
+ */
 function hitHandle(x: number, y: number, rect: Rect): Handle | null {
-  // 后续根据返回的对应getHandles的值进行鼠标样式的更新
   const handles = getHandles(rect);
-  // 先判断是否在四个角落
   const corener: Handle[] = ["nw", "ne", "sw", "se"];
-  // 规定范围
   const cornerHalf = HANDLE_HIT_SIZE / 2;
 
   for (const handle of corener) {
     const point = handles[handle];
-    // 判断鼠标是不是在四个角的周围
     const hit =
       x >= point.x - cornerHalf &&
       x <= point.x + cornerHalf &&
       y >= point.y - cornerHalf &&
       y <= point.y + cornerHalf;
-    //在就返回对应的handle("nw"...)
     if (hit) return handle;
   }
-  // 判断边
+
   const edgeHalf = EDGE_HIT_SIZE / 2;
-  // 当前选区四个位置
   const l = rect.x;
   const r = rect.x + rect.w;
   const t = rect.y;
   const b = rect.y + rect.h;
 
-  // 判断当前鼠标是否在横轴x区域内
+  // 判断指针是否落在边对应的水平/垂直范围内。
   const inX = x >= l && x <= r;
-  // 竖轴y
   const inY = y >= t && y <= b;
-  // 进一步判断
-  // 当满足inX时判断y轴
-  // 反之同理
   if (inX && Math.abs(y - t) <= edgeHalf) {
     return "n";
   }
@@ -272,8 +285,7 @@ function hitHandle(x: number, y: number, rect: Rect): Handle | null {
   return null;
 }
 
-// 当鼠标移动到对应点是需要改变光标变为对应可调整Rect的样式
-// 对立的点的光标一样 8个点需要4种不同的光标
+/** 将控制点方向映射为浏览器光标样式。对角方向的两个角共用同一种光标。 */
 function getCursorIcon(handle: Handle): string {
   const cursor: Record<Handle, string> = {
     nw: "nwse-resize",
@@ -285,11 +297,10 @@ function getCursorIcon(handle: Handle): string {
     e: "ew-resize",
     w: "ew-resize"
   }
-  //根据对应点返回对应光标
   return cursor[handle]
 }
-//上面五个函数都是为了这个函数
-// 更新鼠标样式
+
+/** 根据当前指针位置切换绘制、移动、缩放或普通状态的光标。 */
 function updateCursor(x: number, y: number): void {
   const canvas = canvasRef.value;
   if (!canvas) return
@@ -297,7 +308,6 @@ function updateCursor(x: number, y: number): void {
     canvas.style.cursor = "crosshair";
     return;
   }
-  // 传入此时鼠标的位置x y
   const handle = hitHandle(x, y, rect.value);
   if (handle) {
     canvas.style.cursor = getCursorIcon(handle);
@@ -309,21 +319,20 @@ function updateCursor(x: number, y: number): void {
   }
   canvas.style.cursor = "default"
 }
-// ==================
-// 限制选区不超出容器
+// =========================== 选区几何变换 ===========================
+
+/** 将选区限制在当前 overlay 的 CSS 可视范围内。 */
 function clampRect(rect: Rect): Rect {
   const maxW = window.innerWidth;
   const maxH = window.innerHeight;
-  //这里是限制初始坐标
   const x = Math.min(Math.max(rect.x, 0), maxW);
   const y = Math.min(Math.max(rect.y, 0), maxH);
-  //限制终点坐标
   const x2 = Math.min(Math.max(rect.x + rect.w, 0), maxW);
   const y2 = Math.min(Math.max(rect.y + rect.h, 0), maxH);
 
   return normalizeRect(x, y, x2, y2);
 }
-//移动整个选区
+/** 移动整个选区，并把结果限制在窗口边界内。 */
 function moveRect(rect: Rect, dx: number, dy: number): Rect {
   const maxX = window.innerWidth - rect.w;
   const maxY = window.innerHeight - rect.h;
@@ -335,7 +344,12 @@ function moveRect(rect: Rect, dx: number, dy: number): Rect {
     h: rect.h
   }
 }
-// 拖动边缘调整选区
+/**
+ * 按控制点调整选区大小。
+ *
+ * 先移动对应的边，再重新标准化矩形，因此拖过对边后仍能继续调整，
+ * 不会出现负宽高或方向反转导致的绘制异常。
+ */
 function resizeRect(rect: Rect, handle: Handle, dx: number, dy: number): Rect {
   let left = rect.x;
   let top = rect.y;
@@ -360,61 +374,60 @@ function resizeRect(rect: Rect, handle: Handle, dx: number, dy: number): Rect {
 
   return clampRect(normalizeRect(left, top, right, bottom));
 }
-// ==========================
+// =========================== 指针事件状态机 ===========================
 
-
-// mousedown
-// 点中边角 -> resizing
-// 点中选区内部 -> moving
-// 点到选区外 -> 重新 drawing
-// 没有选区 -> drawing
-function onMouseDown(e: MouseEvent): void {
+/**
+ * 开始一次绘制、移动或缩放。
+ *
+ * Pointer Capture 保证指针离开 canvas 边缘后仍能收到后续 move/up，尤其适合
+ * 贴近虚拟桌面边缘的选区；toolbar 的点击由自身 stop 防止冒泡到 canvas。
+ */
+function onPointerDown(e: PointerEvent): void {
+  // 只用主键开始框选，避免右键或多指触控意外改变选区。
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  const canvas = canvasRef.value;
+  if (!canvas) return;
+  activePointerId = e.pointerId;
+  canvas.setPointerCapture?.(e.pointerId);
   toolbarVisible.value = false;
-  //当前鼠标坐标
   const point = getPoint(e);
   startMouse = point;
   startRect = rect.value ? { ...rect.value } : null;
-  // 判断是否存在选区了
-  // 存在选区就判断位置
   if (rect.value) {
     const handle = hitHandle(point.x, point.y, rect.value);
-    //如果在resize边缘
     if (handle) {
       toolbarVisible.value = false;
       mode = "resizing";
       activeHandle = handle;
       return;
     }
-    // 在选区内
     if (pointInRect(point.x, point.y, rect.value)) {
       toolbarVisible.value = false;
       mode = "moving";
       activeHandle = null;
       return;
     }
-    //有选区且在选区外点击
+    // 已有选区且点击外部：保留选区并显示工具条，不立即清空。
     mode = "selected";
     activeHandle = null;
     toolbarVisible.value = true;
-    drawMask();
+    scheduleDraw();
     return
   }
-  // //不存在则正常绘制
+  // 没有选区时开始新的绘制。
   toolbarVisible.value = false;
   mode = "drawing";
   activeHandle = null;
   rect.value = { x: point.x, y: point.y, w: 0, h: 0 };
 }
-//移动--记录现在坐标
-function onMouseMove(e: MouseEvent): void {
-  // 当前鼠标坐标
+/** 根据指针移动更新当前状态对应的矩形，并合并重绘。 */
+function onPointerMove(e: PointerEvent): void {
+  if (activePointerId !== null && e.pointerId !== activePointerId) return;
   const point = getPoint(e);
-  // 若鼠标正常移动或选区已经结束
   if (mode === "idle" || mode === "selected") {
     updateCursor(point.x, point.y);
     return;
   }
-  //确认选区-这是此时鼠标对应的选区位置
   const dx = point.x - startMouse.x;
   const dy = point.y - startMouse.y;
 
@@ -427,20 +440,31 @@ function onMouseMove(e: MouseEvent): void {
   if (mode === "resizing" && startRect && activeHandle) {
     rect.value = resizeRect(startRect, activeHandle, dx, dy);
   }
-  //更新选区
-  drawMask();
+  scheduleDraw();
 }
-//完成框选 创建选区
-function onMouseUp(e: MouseEvent): void {
+
+/**
+ * 结束一次指针操作。
+ *
+ * 小于 5px 的选区视为误触；有效绘制进入 selected 状态并显示工具条，
+ * 移动/缩放结束后也回到 selected。
+ */
+function onPointerUp(e: PointerEvent): void {
+  if (activePointerId !== null && e.pointerId !== activePointerId) return;
+  const canvas = canvasRef.value;
+  if (canvas && activePointerId === e.pointerId && canvas.hasPointerCapture?.(e.pointerId)) {
+    canvas.releasePointerCapture(e.pointerId);
+  }
+  activePointerId = null;
   if (mode === "idle") return;
   if (mode === "drawing") {
     const crt = rect.value;
-    // 选区太小重新绘制
+    // 选区太小，按误触处理并回到未开始状态。
     if (!crt || crt.w < 5 || crt.h < 5) {
       rect.value = null;
       mode = "idle";
       toolbarVisible.value = false;
-      drawMask();
+      scheduleDraw();
       return;
     }
     mode = "selected";
@@ -452,41 +476,57 @@ function onMouseUp(e: MouseEvent): void {
       h: crt.h,
     });
     toolbarVisible.value = true;
-    drawMask();
+    scheduleDraw();
     updateCursor(e.clientX, e.clientY)
     return;
   }
   mode = rect.value ? "selected" : "idle";
   activeHandle = null;
   toolbarVisible.value = Boolean(rect.value);
-  drawMask();
+  scheduleDraw();
 }
-// 点击搜题
+
+/** 系统在拖拽过程中取消 pointer 时，释放捕获并恢复可继续框选的状态。 */
+function onPointerCancel(e: PointerEvent): void {
+  if (activePointerId !== null && e.pointerId !== activePointerId) return;
+  const canvas = canvasRef.value;
+  if (canvas && activePointerId === e.pointerId && canvas.hasPointerCapture?.(e.pointerId)) {
+    canvas.releasePointerCapture(e.pointerId);
+  }
+  activePointerId = null;
+  mode = rect.value ? "selected" : "idle";
+  activeHandle = null;
+  toolbarVisible.value = Boolean(rect.value);
+  scheduleDraw();
+}
+/** 点击搜题：隐藏工具条，把选区交给父组件和主进程。 */
 function handleConfirm(): void {
   if (!rect.value) return;
-  // 
+  toolbarVisible.value = false;
   emit("selected", rect.value);
 }
-//复制
+/** 点击复制截图。 */
 function handleCopy(): void {
   if (!rect.value) return;
+  toolbarVisible.value = false;
   emit("copy", rect.value);
 }
-//保存
+/** 点击保存截图。 */
 function handleSave(): void {
   if (!rect.value) return;
+  toolbarVisible.value = false;
   emit("save", rect.value);
 }
-//取消按钮
+/** 点击取消并关闭蒙层。 */
 function handleCancel(): void {
   toolbarVisible.value = false;
   emit("cancel");
 }
-// Esc 取消 — 双重保障（快捷键 + 这里）
+/** Escape 取消，作为主进程全局快捷键之外的第二层保障。 */
 function onKeyDown(e: KeyboardEvent): void {
   if (e.key === "Escape") emit("cancel");
 }
-//提取
+/** 点击提取文字。 */
 function handleOcr(): void {
   toolbarVisible.value = false;
   if (!rect.value) return;
@@ -494,15 +534,55 @@ function handleOcr(): void {
   return;
 }
 
-onMounted(() => window.addEventListener("keydown", onKeyDown));
-onMounted(() => {
-  const canvas = canvasRef.value!;
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+/**
+ * 按设备像素比设置 Canvas backing store，保持高 DPI 屏幕上的边框和文字清晰。
+ *
+ * CSS 坐标仍以逻辑像素计算，只有 backing store 使用 DPR 放大。另加总像素
+ * 上限，避免跨屏透明窗口在高分辨率环境中分配过大的画布内存。
+ */
+function resizeCanvas(): void {
+  const canvas = canvasRef.value;
+  if (!canvas) return;
+
+  const cssWidth = Math.max(1, window.innerWidth);
+  const cssHeight = Math.max(1, window.innerHeight);
+  const pixelRatioLimit = Math.sqrt(
+    MAX_CANVAS_BACKING_PIXELS / (cssWidth * cssHeight),
+  );
+  // 极大的虚拟桌面可能使安全 DPR 低于 0.25，不要强行抬高，否则会突破
+  // backing store 的内存上限。
+  canvasDpr = Math.max(
+    0.1,
+    Math.min(window.devicePixelRatio || 1, 3, pixelRatioLimit),
+  );
+  let backingWidth = Math.max(1, Math.round(cssWidth * canvasDpr));
+  let backingHeight = Math.max(1, Math.round(cssHeight * canvasDpr));
+  const backingPixels = backingWidth * backingHeight;
+  if (backingPixels > MAX_CANVAS_BACKING_PIXELS) {
+    const correction = Math.sqrt(MAX_CANVAS_BACKING_PIXELS / backingPixels);
+    canvasDpr = Math.max(0.05, canvasDpr * correction);
+    backingWidth = Math.max(1, Math.floor(cssWidth * canvasDpr));
+    backingHeight = Math.max(1, Math.floor(cssHeight * canvasDpr));
+  }
+  canvas.width = backingWidth;
+  canvas.height = backingHeight;
   ctx = canvas.getContext("2d");
-  drawMask();
+  ctx?.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+  if (rect.value) rect.value = clampRect(rect.value);
+  scheduleDraw();
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
 });
-onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
+onUnmounted(() => {
+  window.removeEventListener("keydown", onKeyDown);
+  window.removeEventListener("resize", resizeCanvas);
+  if (drawFrame !== null) window.cancelAnimationFrame(drawFrame);
+  drawFrame = null;
+});
 </script>
 
 <style scoped>
@@ -511,6 +591,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
   width: 100vw;
   height: 100vh;
   cursor: crosshair;
+  touch-action: none;
   /* 十字光标，暗示可框选 */
 }
 

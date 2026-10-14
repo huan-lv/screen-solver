@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { onUnmounted, ref } from "vue";
 
 withDefaults(defineProps<{ placement?: "app" | "float" }>(), {
   placement: "app",
@@ -27,11 +27,14 @@ const type = ref<"info" | "success" | "error">("info");
 let hideTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
-   * 显示一条提示，3 秒后自动消失
-   * @param msg 提示文字
-   * @param t   类型：info（默认灰）/ success（绿）/
-  error（红）
-   */
+ * 显示一条提示，3 秒后自动消失。
+ *
+ * 新消息到达时先取消上一条消息的隐藏定时器，避免旧定时器把刚显示的
+ * 新消息提前隐藏。
+ *
+ * @param msg 提示文字
+ * @param t 提示类型：info / success / error
+ */
 function show(msg: string, t: "info" | "success" | "error" = "info"): void {
   // 如果前一条还没消失，先清掉定时器
   if (hideTimer) clearTimeout(hideTimer);
@@ -42,12 +45,18 @@ function show(msg: string, t: "info" | "success" | "error" = "info"): void {
 
   hideTimer = setTimeout(() => {
     visible.value = false;
+    hideTimer = null;
   }, 3000);
 }
 
-// 把 show 方法暴露给父组件（App.vue 通过 ref 获取后，通过
-//   provide 下发）
+// 把 show 方法暴露给父组件。App.vue 通过 ref 获取后，再通过 provide 下发。
 defineExpose({ show });
+
+// 清理延迟隐藏回调，避免窗口/路由卸载后仍持有组件状态引用。
+onUnmounted(() => {
+  if (hideTimer !== null) clearTimeout(hideTimer);
+  hideTimer = null;
+});
 </script>
 
 <style scoped>

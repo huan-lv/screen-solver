@@ -6,7 +6,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, provide } from "vue";
+import { computed, ref, provide, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Toast from "./components/Toast.vue";
 import AppLayout from "@renderer/components/AppLayout.vue";
@@ -22,24 +22,51 @@ const toastPlacement = computed<"app" | "float">(() =>
   route.name === "float" ? "float" : "app",
 );
 
+// Electron 的辅助窗口通过 hash 路由复用同一份 renderer 入口，但它们不能
+// 带主窗口的侧边栏布局。先等待路由完成，再决定渲染独立页面还是 AppLayout，
+// 避免窗口首帧短暂显示历史页。
 void router.isReady().then(() => {
   routerReady.value = true;
 });
 
-// showToast
+/** 统一的 Toast 入口，子页面通过 provide/inject 使用。 */
 function showToast(
   msg: string,
   type: "info" | "success" | "error" = "info",
 ): void {
   toastRef.value?.show(msg, type);
 }
-// 3. 通过 provide 下发给所有子组件
-//    子组件用 inject('showToast') 即可获取这个函数
+// 通过 provide 下发给所有子组件；子组件用 inject("showToast") 获取。
 provide("showToast", showToast);
+
+// 根组件统一注册主进程通知，避免各页面重复监听。卸载时注销，防止热重载
+// 或窗口生命周期变化造成监听器叠加。
+let disposeCaptureError: (() => void) | null = null;
+let disposeCaptureProgress: (() => void) | null = null;
+let disposeRequestError: (() => void) | null = null;
+onMounted(() => {
+  disposeCaptureError = window.aiApi.onCaptureError((operation, message) => {
+    showToast(`${operation}失败：${message}`, "error");
+  });
+  disposeCaptureProgress = window.aiApi.onCaptureProgress((message) => {
+    showToast(message, "info");
+  });
+  disposeRequestError = window.aiApi.onRequestError((message) => {
+    showToast(`搜题失败：${message}`, "error");
+  });
+});
+onUnmounted(() => {
+  disposeCaptureError?.();
+  disposeCaptureProgress?.();
+  disposeRequestError?.();
+  disposeCaptureError = null;
+  disposeCaptureProgress = null;
+  disposeRequestError = null;
+});
 </script>
 
 <style>
-/* 全局重置 */
+/* ==================== 全局主题和基础重置 ==================== */
 :root {
   color-scheme: light;
   --ui-window-radius: 12px;

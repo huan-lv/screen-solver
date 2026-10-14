@@ -1,0 +1,9 @@
+# python/ppocr_server.py 使用 Python 3.11 环境。
+# 默认支持 PaddleOCR 3.x 的 PaddleOCR.predict()；显式配置旧版兼容运行时
+# 时，也能读取经典的 PaddleOCR.ocr() 响应结构。
+Flask>=3.0,<4
+numpy>=1.26,<3
+Pillow>=10,<12
+opencv-python-headless>=4.9,<5
+paddlepaddle>=3.0,<4
+paddleocr>=3.0,<4
