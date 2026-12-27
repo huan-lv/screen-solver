@@ -28,7 +28,11 @@ function shouldRestartLocalEngine(message: string): boolean {
   return !/请求失败 \((?:400|413)\b/.test(message);
 }
 
-const LOCAL_RETRY_DELAY_MS = 2 * 60 * 1000;
+// 熔断窗口只需要覆盖“连续截图”这个短时段，避免一秒内重复点击反复
+// 冷启动模型；超过 30 秒后用户大概率已经准备好重新发起一次完整尝试。
+// 原先的 2 分钟熔断会让一次正常的冷启动超时把本地引擎长时间彻底禁用，
+// 表现为“百度失败后本地 OCR 一直不运行”。
+const LOCAL_RETRY_DELAY_MS = 30 * 1000;
 let paddleUnavailableUntil = 0;
 let easyUnavailableUntil = 0;
 

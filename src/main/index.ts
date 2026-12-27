@@ -250,6 +250,21 @@ if (!gotTheLock) {
       pendingSecondInstanceShow = false;
       showMainwindow();
     }
+    // 打包后启动 30 秒自动检查 GitHub Releases 更新；开发环境内部直接跳过。
+    setupAutoUpdater();
+    // 启动完成后在空闲时段预热 PaddleOCR。首次冷启动要 import paddle 并
+    // 加载模型（1~3 分钟），如果等用户按 F2 才开始，第一次识别会非常慢。
+    // 预热完全失败（未装 Python/依赖）时静默跳过，不影响应用本身；退出时
+    // before-quit 的 stopPaddleOCR 会负责清理子进程。
+    setTimeout(() => {
+      if (isQuitting) return;
+      startPaddleOCR().catch((error: unknown) => {
+        console.log(
+          "[OCR] 预热 PaddleOCR 不可用（将在首次截图时按需启动）:",
+          error instanceof Error ? error.message : String(error),
+        );
+      });
+    }, 5_000);
   }).catch((error: unknown) => {
     console.error(
       "[App] 应用启动失败:",
@@ -369,7 +384,8 @@ export function getMainWindow(): BrowserWindow | null {
 
 
 import { stopOCR } from "./services/ocr/easyOcr";
-import { stopPaddleOCR } from "./services/ocr/paddleOcr";
+import { startPaddleOCR, stopPaddleOCR } from "./services/ocr/paddleOcr";
+import { setupAutoUpdater } from "./services/autoUpdater";
 // ==== 退出清理 ====
 app.on("before-quit", (event) => {
   // Electron 在窗口关闭期间可能多次触发 before-quit。第一次触发时先暂停，

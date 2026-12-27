@@ -1,0 +1,40 @@
+# 推送 v* 格式的标签（如 v1.0.0）时自动：
+#   1. 在 Windows 环境打包 NSIS 安装包
+#   2. 把 setup exe + latest.yml 一起发布到 GitHub Release
+# electron-updater 正是靠 Release 里的 latest.yml 完成版本比对。
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and package
+        run: npm run build:win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.exe
+            dist/latest.yml

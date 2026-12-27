@@ -11,7 +11,7 @@ function sendRequestError(
   try {
     if (!sender.isDestroyed()) sender.send("ai-request-error", message);
   } catch {
-    console.log("出错111111111")
+    // 发送目标窗口可能已经销毁，错误提示通道本身失败时直接忽略。
   }
 }
 /**

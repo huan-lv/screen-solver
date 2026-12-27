@@ -25,7 +25,9 @@ let startGeneration = 0;
 let ready = false;
 let ocrPort = 0;
 let ocrAuthToken = "";
-const START_TIMEOUT_MS = 30_000;
+// 冷启动需要 import torch（数秒到十几秒）并加载 ch_sim/en 模型，首次
+// 还可能伴随模型下载，30 秒必然超时误杀进程，因此预留充足时间。
+const START_TIMEOUT_MS = 180_000;
 const MAX_RESPONSE_BYTES = 1_048_576;
 /** 返回开发环境或安装包中的 EasyOCR Python 脚本路径。 */
 function getPythonScriptPath(file: string): string {

@@ -31,7 +31,10 @@ function getPythonScriptPath(file: string): string {
 let startPromise: Promise<void> | null = null;
 let startGeneration = 0;
 let ready = false;
-const START_TIMEOUT_MS = 30_000;
+// 冷启动包含 Python 解释器启动、import paddle/paddleocr 以及模型首次
+// 加载（甚至下载）。普通硬盘 + CPU 推理环境下常需 1~3 分钟，30 秒会把
+// 正常加载误判成启动失败并杀掉进程，因此预留充足超时。
+const START_TIMEOUT_MS = 180_000;
 
 /**
  * 启动 PaddleOCR 子进程。

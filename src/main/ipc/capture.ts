@@ -53,6 +53,9 @@ const MAX_CAPTURE_PIXELS = 40_000_000;
 // 请求不会超过 OCR 服务设置的 50 MB 输入上限。
 const MAX_CAPTURE_BYTES = 36_000_000;
 const OCR_PROGRESS_DELAY_MS = 600;
+// 冷启动本地模型可能需要 1~3 分钟。第一阶段提示只说“正在识别”，长时间
+// 没有结果用户会以为卡死，因此 15 秒后追加一条明确的阶段提示。
+const OCR_MODEL_LOADING_DELAY_MS = 15_000;
 
 /** 查找主界面窗口，用于展示 OCR 进度或失败提示。 */
 function getMainUiWindow(): BrowserWindow | undefined {
@@ -87,13 +90,26 @@ function showCaptureProgress(): void {
   }
 }
 
-/** 调用 OCR，并在识别耗时较长时向主窗口发送一次进度提示。 */
+/** 调用 OCR，并在识别耗时较长时向主窗口发送分阶段进度提示。 */
 async function recognizeWithProgress(imageBase64: string): Promise<OcrResult> {
   const progressTimer = setTimeout(showCaptureProgress, OCR_PROGRESS_DELAY_MS);
+  const modelTimer = setTimeout(() => {
+    const target = getMainUiWindow();
+    if (!target || target.isDestroyed() || !target.isVisible()) return;
+    try {
+      target.webContents.send(
+        "capture-progress",
+        "正在加载本地 OCR 模型，首次识别请耐心等待…",
+      );
+    } catch {
+      // 窗口在提示间隙关闭时直接忽略，不影响识别流程本身。
+    }
+  }, OCR_MODEL_LOADING_DELAY_MS);
   try {
     return await recognize(imageBase64);
   } finally {
     clearTimeout(progressTimer);
+    clearTimeout(modelTimer);
   }
 }
 

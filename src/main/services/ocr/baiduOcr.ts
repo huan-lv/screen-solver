@@ -11,7 +11,10 @@ let tokenExpireAt = 0;
 let cachedCredentialFingerprint = "";
 let tokenRequest: Promise<string> | null = null;
 let tokenRequestFingerprint = "";
-const BAIDU_TIMEOUT_MS = 20_000;
+// 云端 OCR 正常 1~3 秒返回。超时只覆盖“网络不通/代理挂起”这种需要
+// 快速降级到本地引擎的场景，10 秒足够容纳一次正常的跨网请求，同时避免
+// 断网时每次截图都先干等 20 秒才进入本地 OCR 链路。
+const BAIDU_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 1_048_576;
 // 百度表单编码 OCR 接口允许的图片比本地服务小。保持较小上限既符合接口
 // 约束，也避免 URLSearchParams 在发送前再复制一份完整 URL 编码字符串。

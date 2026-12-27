@@ -3,10 +3,13 @@
 # could leave users with parallel installs and split upgrade data.
 appId: com.electron.app
 productName: screen-solver
-# No update server or signing policy is configured for this distribution yet.
-# Explicitly disable electron-builder's GitHub-remote inference so an old
-# repository remote cannot ship a misleading app-update.yml in the installer.
-publish: null
+# 发布源指向 GitHub Releases：打包时生成 latest.yml，electron-updater
+# 启动后自动拉取 https://github.com/huan-lv/screen-solver/releases/latest
+# 比对版本号。仓库为 public 时下载更新无需任何 token。
+publish:
+  provider: github
+  owner: huan-lv
+  repo: screen-solver
 directories:
   buildResources: build
 files:
